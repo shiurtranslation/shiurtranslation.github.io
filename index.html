@@ -1,5 +1,237 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex, nofollow">
 <title>Shiur Translation</title>
-<style>html,body{margin:0;height:100%;background:#000;color:#f4f1ea;font:22px/1.4 "Segoe UI",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}</style>
-</head><body><div>Shiur Translation<br><span style="opacity:.6;font-size:16px">Live translation will appear here.</span></div></body></html>
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root { --fs: 30px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: #f4f1ea; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  [hidden] { display: none !important; }
+
+  /* sign in */
+  #login { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #login form { width: 100%; max-width: 380px; background: #111624; border: 1px solid #2a3350; border-radius: 16px; padding: 28px; text-align: center; }
+  #login h1 { margin: 0 0 6px; font-size: 26px; font-weight: 600; }
+  #login p { margin: 0 0 20px; color: #9aa3b8; font-size: 15px; }
+  #login input { width: 100%; font-size: 20px; padding: 14px 16px; border-radius: 10px; border: 1px solid #3a4566; background: #0a0e18; color: #fff; }
+  #login button { margin-top: 14px; width: 100%; font: 600 20px "Segoe UI", system-ui, sans-serif; padding: 14px; border: 0; border-radius: 10px; color: #fff; background: linear-gradient(135deg, #5b8cff, #9b6bff); cursor: pointer; }
+  #login .err { color: #ff8a80; min-height: 22px; margin-top: 12px; font-size: 15px; }
+
+  /* tabs */
+  #bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); background: #0b0f1a; border-bottom: 1px solid #1f2740; overflow-x: auto; flex: none; }
+  .tab { flex: none; font: 600 17px "Segoe UI", system-ui, sans-serif; padding: 10px 16px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #9aa3b8; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .tab.on { background: #1b2440; color: #fff; border-color: #34406a; }
+  .tab .dot { width: 8px; height: 8px; border-radius: 50%; background: #3a4566; }
+  .tab .dot.live { background: #3ddc84; }
+  .tab.host { margin-left: auto; }
+  .size { flex: none; display: flex; gap: 4px; margin-left: 6px; }
+  .size button { font: 600 16px "Segoe UI", system-ui, sans-serif; width: 42px; height: 40px; border-radius: 10px; border: 1px solid #2a3350; background: #111624; color: #dfe3ee; cursor: pointer; }
+
+  /* reading */
+  #view { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 22px 26px 40vh; font-size: var(--fs); line-height: 1.4; }
+  #view.rtl { direction: rtl; text-align: right; }
+  #view p { margin: 0 0 .35em; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .aix { background: rgba(240,169,59,.32); border-radius: .25em; padding: 0 .3em; font-style: italic; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .new { animation: fade .5s ease-out; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  #note { white-space: pre-line; flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; color: #9aa3b8; font-size: 22px; line-height: 1.45; }
+  #jump { position: fixed; right: 18px; bottom: 22px; font: 600 17px "Segoe UI", system-ui, sans-serif; padding: 12px 18px; border-radius: 24px; border: 0; color: #fff; background: linear-gradient(135deg, #5b8cff, #9b6bff); box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }
+  #hostframe { flex: 1; border: 0; width: 100%; background: #0f1426; }
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <form id="loginForm" autocomplete="on">
+    <h1>Shiur Translation</h1>
+    <p>Enter the password to see the live translation.</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required>
+    <button type="submit">Open</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<div id="bar" hidden></div>
+<div id="view" hidden></div>
+<div id="note" hidden></div>
+<button id="jump" hidden>Newest ↓</button>
+<iframe id="hostframe" title="Host" hidden></iframe>
+
+<script>
+"use strict";
+// The tablet viewer. The site password gives a token that can only READ translations (nothing on the app can be changed from here).
+// The Host tab is the Host page, which asks for its own second password.
+const BASE = "https://fomrwlignszjikrklseq.supabase.co";
+const KEY = "sb_publishable_NTB7ANptB9oNu_EFuXisZQ_LHQ7B89A";   // a public key: by itself it can read nothing
+const BUILTIN = [
+  {code: "en", name: "English"}, {code: "fr", name: "Français"}, {code: "es", name: "Español"},
+  {code: "he", name: "עברית"}, {code: "yi", name: "ייִדיש"},
+];
+const RTL = new Set(["he", "yi", "ar", "fa", "ur"]);
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+const $ = (id) => document.getElementById(id);
+let token = store.get("st_view") || "";
+let current = (location.hash || "").slice(1) || store.get("st_tab") || "en";
+let live = new Set();
+let extra = [];          // languages added later (not in the built-in list)
+let lastTs = 0, lastText = "", timer = null, busy = false;
+let fs = Number(store.get("st_fs")) || 30;
+
+function langName(code) {
+  const b = BUILTIN.find((l) => l.code === code);
+  if (b) return b.name;
+  try { return new Intl.DisplayNames([code], {type: "language"}).of(code) || code.toUpperCase(); } catch (e) { return code.toUpperCase(); }
+}
+
+// ---- sign in ----
+function showLogin(msg) {
+  token = ""; store.del("st_view");
+  ["bar", "view", "note", "jump", "hostframe"].forEach((id) => $(id).hidden = true);
+  $("login").hidden = false; $("loginErr").textContent = msg || "";
+  setTimeout(() => $("pw").focus(), 50);
+}
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("loginErr").textContent = "Checking…";
+  try {
+    const r = await fetch(BASE + "/functions/v1/shiur-web", {method: "POST", headers: {"content-type": "application/json"},
+      body: JSON.stringify({action: "view_login", password: $("pw").value})});
+    const d = await r.json().catch(() => ({}));
+    if (!d.ok || !d.token) { $("loginErr").textContent = d.error || "Couldn't sign in. Try again."; return; }
+    token = d.token; store.set("st_view", token); $("pw").value = "";
+    start();
+  } catch (err) { $("loginErr").textContent = "No connection. Check the Wi-Fi and try again."; }
+});
+
+// ---- tabs ----
+function drawTabs() {
+  const bar = $("bar");
+  const langs = BUILTIN.concat(extra.map((c) => ({code: c, name: langName(c)})));
+  bar.innerHTML = "";
+  for (const l of langs) {
+    const b = document.createElement("button");
+    b.className = "tab" + (l.code === current ? " on" : "");
+    b.innerHTML = `<span class="dot${live.has(l.code) ? " live" : ""}"></span>`;
+    b.appendChild(document.createTextNode(l.name));
+    b.onclick = () => choose(l.code);
+    bar.appendChild(b);
+  }
+  const size = document.createElement("div");
+  size.className = "size";
+  size.innerHTML = `<button aria-label="Smaller text">A−</button><button aria-label="Bigger text">A+</button>`;
+  size.children[0].onclick = () => setFs(fs - 3);
+  size.children[1].onclick = () => setFs(fs + 3);
+  if (current !== "host") bar.appendChild(size);
+  const h = document.createElement("button");
+  h.className = "tab host" + (current === "host" ? " on" : "");
+  h.textContent = "Host";
+  h.onclick = () => choose("host");
+  bar.appendChild(h);
+}
+function setFs(v) { fs = Math.max(16, Math.min(90, v)); store.set("st_fs", String(fs)); document.documentElement.style.setProperty("--fs", fs + "px"); }
+
+function choose(code) {
+  current = code; store.set("st_tab", code);
+  history.replaceState(null, "", "#" + code);
+  lastTs = 0; lastText = "";
+  drawTabs();
+  const host = code === "host";
+  $("hostframe").hidden = !host;
+  if (host) {
+    $("view").hidden = $("note").hidden = $("jump").hidden = true;
+    if (!$("hostframe").src) $("hostframe").src = "host/";
+    return;
+  }
+  $("view").innerHTML = ""; $("view").hidden = true;
+  $("view").classList.toggle("rtl", RTL.has(code));
+  note("Connecting…");
+  poll(true);
+}
+function note(msg) { $("note").textContent = msg; $("note").hidden = false; $("view").hidden = true; $("jump").hidden = true; }
+
+// ---- reading ----
+function esc(s) { return s.replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+function markup(s) { return esc(s).replace(/\[AI explanation:[^\]]*(?:\]|$)/g, (m) => `<span class="aix">${m}</span>`); }
+function nearBottom() { const v = $("view"); return v.scrollHeight - v.scrollTop - v.clientHeight < 120; }
+function show(text) {
+  const v = $("view");
+  const stick = v.hidden || nearBottom();
+  const paras = text.replace(/\r/g, "").split("\n");
+  while (paras.length && !paras[paras.length - 1].trim()) paras.pop();
+  const old = v.children;
+  // keep what is already there; only changed or new lines are redrawn (no flicker)
+  for (let i = 0; i < paras.length; i++) {
+    const html = markup(paras[i]);
+    if (old[i]) { if (old[i].dataset.t !== paras[i]) { old[i].innerHTML = html; old[i].dataset.t = paras[i]; } }
+    else { const p = document.createElement("p"); p.className = "new"; p.innerHTML = html; p.dataset.t = paras[i]; v.appendChild(p); }
+  }
+  while (v.children.length > paras.length) v.removeChild(v.lastChild);
+  $("note").hidden = true; v.hidden = false;
+  if (stick) v.scrollTop = v.scrollHeight;
+  $("jump").hidden = nearBottom();
+}
+$("view").addEventListener("scroll", () => { $("jump").hidden = nearBottom(); }, {passive: true});
+$("jump").onclick = () => { const v = $("view"); v.scrollTop = v.scrollHeight; $("jump").hidden = true; };
+
+async function poll(now) {
+  clearTimeout(timer);
+  if (!token || current === "host") return;
+  if (busy && !now) { timer = setTimeout(poll, 300); return; }
+  busy = true;
+  const code = current;
+  try {
+    const r = await fetch(BASE + "/rest/v1/rpc/live_get", {method: "POST",
+      headers: {"apikey": KEY, "content-type": "application/json"},
+      body: JSON.stringify({p_token: token, p_code: code, p_after: lastTs})});
+    const d = await r.json();
+    if (code !== current) return;
+    if (d && d.ok === false && d.error === "signin") { showLogin("Please enter the password again."); return; }
+    if (d && d.ok) {
+      const langs = new Set(d.langs || []);
+      const newExtra = [...langs].filter((c) => !BUILTIN.some((l) => l.code === c)).sort();
+      const changed = [...langs].join() !== [...live].join() || newExtra.join() !== extra.join();
+      live = langs;
+      extra = [...new Set(extra.concat(newExtra))];
+      if (changed) drawTabs();
+      if (d.off) {
+        lastTs = 0;
+        note(code === "en"
+          ? "English isn't available right now."
+          : langName(code) + " isn't on any screen right now.\nIt appears here as soon as a screen in the room shows it.");
+      } else if (!d.same && typeof d.text === "string") {
+        lastTs = d.ts; if (d.text !== lastText) { lastText = d.text; show(d.text); }
+      }
+    }
+  } catch (e) {
+    if (!lastText) note("Waiting for a connection…");
+  } finally {
+    busy = false;
+    if (code === current) timer = setTimeout(poll, document.hidden ? 3000 : 500);
+  }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(true); });
+
+function start() {
+  $("login").hidden = true; $("bar").hidden = false;
+  setFs(fs);
+  if (current !== "host" && !BUILTIN.some((l) => l.code === current) && !/^[a-z]{2,8}$/.test(current)) current = "en";
+  if (current !== "host" && !BUILTIN.some((l) => l.code === current)) extra = [current];
+  choose(current);
+}
+if (token) start(); else showLogin("");
+</script>
+</body>
+</html>

@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141b30">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shiur Host">
+<title>Shiur Translate · Host</title>
+<style>
+  /* Dusk, like the program. Built for a small phone: one column, big targets, nothing to hover. */
+  :root { --bg:#0f1426; --panel:#18203a; --panel2:#1f2947; --line:rgba(255,255,255,.12); --ink:#f2f4fb; --muted:#a8b2cf; --blue:#4f7cff; --ok:#3ccf75; --warn:#f0a93b; --bad:#ff5d5d; }
+  * { box-sizing:border-box; min-width:0; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  body { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow-x:hidden; }
+  button, select, input { font:inherit; color:inherit; }
+  select option, select optgroup { background:#1d2750; color:#fff; }
+  .hide { display:none !important; }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+  header { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(135deg,#3d5fd9,#7a4fd6); box-shadow:0 4px 18px rgba(0,0,0,.35); }
+  header h1 { margin:0; font-size:18px; font-weight:700; flex:1; }
+  header .live { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.4); }
+  header .live.on { background:#7dffb0; box-shadow:0 0 8px #7dffb0; }
+  header button { height:40px; padding:0 14px; border-radius:10px; border:0; background:rgba(255,255,255,.2); color:#fff; font-weight:600; }
+  main { padding:14px; max-width:760px; margin:0 auto; }
+  h2 { font-size:14px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin:22px 2px 10px; }
+  .note { padding:12px 14px; border-radius:14px; background:var(--panel); border:1px solid var(--line); margin-bottom:10px; }
+  .note.ok { border-color:rgba(60,207,117,.45); background:rgba(60,207,117,.10); }
+  .note.warn { border-color:rgba(240,169,59,.5); background:rgba(240,169,59,.10); }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:#666; flex:none; }
+  .dot.ok { background:var(--ok); } .dot.warn { background:var(--warn); }
+  .chip { display:inline-block; padding:3px 10px; border-radius:999px; background:rgba(79,124,255,.2); color:#cfdcff; font-size:13px; font-weight:600; margin:2px 4px 2px 0; }
+  .chip.typ { background:rgba(60,207,117,.2); color:#b8f5cf; }
+  .chip.old { background:rgba(240,169,59,.2); color:#f7cc86; }
+  /* computers */
+  .pc { padding:12px 14px; border-radius:14px; background:var(--panel); border:1px solid var(--line); margin-bottom:8px; }
+  .pc .top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .pc .nm { font-size:18px; font-weight:700; }
+  .pc .arr { color:var(--muted); }
+  .pc .sub { margin-top:4px; font-size:13px; color:var(--muted); }
+  .pc .iss { margin-top:4px; font-size:13px; color:var(--bad); }
+  .pc .acts { display:flex; gap:8px; margin-top:10px; }
+  .pc .acts button { height:44px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:600; }
+  .pc .acts select.startscr { height:44px; padding:0 12px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); color:inherit; font-weight:600; }
+  .pc .acts select.startscr, .pc .acts button.upd { background:linear-gradient(135deg,#5b8cff,#9b6bff); border:0; color:#fff; box-shadow:0 4px 14px rgba(91,140,255,.35); }
+  .pc .acts select.startscr option { color:#111; background:#fff; }
+  .pc .acts button.armed { background:#c2416f; border-color:#e2556b; }
+  /* screens */
+  .cards { display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:640px) { .cards { grid-template-columns:1fr 1fr; } }
+  .card { border-radius:16px; overflow:hidden; background:var(--panel); border:1px solid var(--line); padding:0; text-align:left; width:100%; cursor:default; }
+  .card .pane[data-wid] { cursor:pointer; }
+  .card .cap { display:flex; align-items:center; gap:8px; padding:10px 12px; flex-wrap:wrap; }
+  .card .cap b { font-size:17px; }
+  .card .cap .go { margin-left:auto; color:#cfdcff; font-weight:600; font-size:14px; }
+  .pic { aspect-ratio:16/9; display:grid; gap:3px; background:#222; position:relative; }
+  .pane { position:relative; overflow:hidden; container-type:size; background:#6a6a6a; }
+  .pane .tx { position:absolute; inset:0; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; white-space:pre-wrap; word-break:break-word; }
+  .pane .tag { position:absolute; left:6px; top:6px; z-index:2; padding:2px 8px; border-radius:6px; background:rgba(0,0,0,.65); color:#fff; font-size:12px; font-weight:600; }
+  .pane.pick { outline:3px solid #4f7cff; outline-offset:-3px; }
+  .pane.dim .tx { opacity:.4; }
+  .card .capd { width:100%; font-size:13px; color:#c8d2ee; margin-top:-2px; }
+  .pc .desc { margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:15px; }
+  .pc .desc .d { color:#dfe6ff; font-style:italic; }
+  .pc .desc button { height:40px; padding:0 14px; border-radius:10px; border:1px solid var(--line); background:var(--panel2); font-weight:600; font-size:14px; }
+  .pc .desc input { flex:1; min-width:160px; height:44px; border-radius:10px; border:1px solid var(--blue); background:#10172d; padding:0 12px; font-size:16px; }
+  .pc .desc button.add { border:1.5px dashed rgba(157,183,255,.8); background:rgba(79,124,255,.12); color:#cfdcff; }
+  .pc .desc button.save { background:var(--blue); border-color:var(--blue); }
+  .closed { padding:12px 14px; border-radius:14px; background:rgba(240,169,59,.08); border:1px dashed rgba(240,169,59,.55); margin-top:12px; }
+  .closed .t { font-size:16px; } .closed .t b { font-size:17px; }
+  .closed .acts { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .closed .acts button { height:48px; padding:0 18px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:700; }
+  .closed .acts button.re { background:var(--ok); border-color:var(--ok); color:#06240f; }
+  .card .chosen { margin-left:auto; padding:2px 10px; border-radius:999px; background:#4f7cff; color:#fff; font-size:13px; font-weight:700; }
+  .pane.picked::after { content:""; position:absolute; inset:0; border:3px solid #5b8cff; pointer-events:none; z-index:3; }
+  .pane.dim .tx { opacity:.35; }
+  .hint { padding:14px; border-radius:14px; border:2px dashed rgba(91,140,255,.7); background:rgba(47,111,237,.12); text-align:center; font-weight:700; margin-bottom:12px; }
+  .hint small { display:block; font-weight:400; color:#c8d2ee; margin-top:4px; font-size:13px; }
+  #selBar { position:fixed; left:0; right:0; bottom:0; z-index:25; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:#1b2547; border-top:2px solid #4f7cff; box-shadow:0 -8px 24px rgba(0,0,0,.45); display:flex; gap:10px; align-items:center; }
+  #selBar .w { flex:1; min-width:0; font-size:14px; line-height:1.25; } #selBar .w b { display:block; font-size:12px; color:#a9b9e8; text-transform:uppercase; letter-spacing:.04em; }
+  #selBar .w span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:700; }
+  #selBar button { height:50px; padding:0 16px; border-radius:12px; border:0; font-weight:700; }
+  #selBar .go { background:#4f7cff; color:#fff; font-size:16px; } #selBar .clr { background:rgba(255,255,255,.12); color:#fff; }
+  body.hasSel main { padding-bottom:96px; }
+  #edit .pics { display:grid; gap:8px; position:sticky; top:66px; z-index:4; }
+  #edit .pics.many { grid-template-columns:1fr 1fr; }
+  #edit .pics .pic { position:relative; top:0; }
+  #edit .pics .lbl { font-size:12px; color:#c8d2ee; margin:2px 2px 0; }
+  .sbox { margin-top:12px; padding:12px; border-radius:16px; border:1px solid var(--line); }
+  .sbox .h { font-size:13px; font-weight:700; color:#c8d2ee; }
+  /* sub-tabs, like the Host tab on the computer */
+  #subtabs { display:flex; gap:6px; margin:0 0 12px; }
+  #subtabs button { flex:1; height:44px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--muted); font-weight:700; font-size:14px; padding:0 6px; }
+  #subtabs button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .qbar { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+  .qbar button { flex:1 1 140px; height:48px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:700; padding:0 10px; }
+  .qbar button.primary { background:var(--ok); border-color:var(--ok); color:#06240f; }
+  .qbar button.on { background:var(--warn); border-color:var(--warn); color:#2a1a00; }
+  #qmsg { width:100%; font-size:13px; min-height:18px; color:var(--muted); } #qmsg.ok { color:#9ff0c0; } #qmsg.bad { color:#ffb0b0; }
+  .bulk { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+  .bulk button { flex:1 1 140px; height:46px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:700; }
+  .ll { width:14px; height:14px; border-radius:50%; background:var(--ok); box-shadow:0 0 8px var(--ok); flex:none; }
+  .ll.red { background:var(--bad); box-shadow:0 0 8px var(--bad); }
+  html, body { overscroll-behavior-x:none; }
+  main, #edit { touch-action:pan-y; }
+  @media (max-width:340px) {
+    main { padding:10px; } header { padding:8px 10px; } header h1 { font-size:15px; }
+    header button { height:36px; padding:0 10px; font-size:14px; }
+    .pc .nm { font-size:16px; } .pill { height:44px; padding:0 10px; font-size:14px; }
+    #subtabs button { font-size:12.5px; } .card .cap b { font-size:15px; }
+    #selBar { gap:6px; padding:8px; } #selBar button { height:44px; padding:0 10px; font-size:14px; }
+    #edit .bar { padding:8px; gap:6px; } #edit .bar .t b { font-size:16px; }
+  }
+  /* editor */
+  #edit { position:fixed; inset:0; z-index:30; background:var(--bg); overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  #edit .bar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:10px 12px; background:linear-gradient(135deg,#3d5fd9,#7a4fd6); }
+  #edit .bar button { height:44px; padding:0 14px; border-radius:12px; border:0; background:rgba(255,255,255,.22); color:#fff; font-weight:700; }
+  #edit .bar .t { flex:1; line-height:1.15; }
+  #edit .bar .t b { display:block; font-size:19px; }
+  #edit .bar .t span { font-size:13px; opacity:.9; }
+  #edit .body { padding:12px 12px 40px; max-width:760px; margin:0 auto; }
+  /* the picture stays in view while the settings below it scroll */
+  #edit .pic { border-radius:12px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,.45); }
+  @media (max-height:700px) { #edit .pics { position:relative; top:0; } }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:12px 0 0; }
+  .row .lab { width:100%; font-size:13px; color:var(--muted); font-weight:600; }
+  .pill { height:48px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:600; display:inline-flex; align-items:center; gap:8px; }
+  .pill.on { background:var(--blue); border-color:var(--blue); }
+  .pill svg { width:30px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; }
+  select.pill { appearance:auto; padding-right:8px; }
+  .langrow { display:flex; gap:8px; align-items:center; width:100%; }
+  .langrow select { flex:1; height:48px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); padding:0 10px; }
+  .langrow button { width:48px; height:48px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-size:18px; }
+  #msg { min-height:22px; margin:10px 2px 0; font-size:14px; color:var(--muted); }
+  #msg.ok { color:#9ff0c0; } #msg.bad { color:#ffb0b0; }
+  #panelBox { margin-top:12px; padding:12px; border-radius:16px; background:#141b30; border:1px solid var(--line); }
+  #panelBox .nowed { margin:0 0 12px; padding:10px 14px; border-radius:12px; background:rgba(79,124,255,.16); border:1px solid rgba(79,124,255,.5); }
+  #panelBox .nowed span { display:block; font-size:12px; color:#a9b9e8; font-weight:600; }
+  #panelBox .nowed b { display:block; font-size:21px; }
+  #panelBox .nowed small { display:block; margin-top:4px; font-size:13px; color:#c8d2ee; }
+  /* sign in */
+  #login { max-width:420px; margin:12vh auto 0; padding:22px; }
+  #login h1 { font-size:26px; margin:0 0 6px; }
+  #login input { width:100%; height:54px; border-radius:14px; border:1px solid var(--line); background:var(--panel); padding:0 14px; font-size:18px; margin:14px 0 10px; }
+  #login button { width:100%; height:54px; border-radius:14px; border:0; background:var(--blue); color:#fff; font-size:18px; font-weight:700; }
+  #toast { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:60; max-width:calc(100vw - 28px); padding:12px 16px; border-radius:12px; background:#0b1022; border:1px solid var(--line); box-shadow:0 10px 30px rgba(0,0,0,.5); font-size:15px; }
+</style>
+</head>
+<body>
+<section id="login" class="hide">
+  <h1>Shiur Translate</h1>
+  <p class="muted">Host page: see every computer and change every screen from here.</p>
+  <form id="lf"><input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button id="lb">Sign in</button></form>
+  <p id="lmsg" class="small" style="color:#ffb0b0"></p>
+</section>
+
+<div id="app" class="hide">
+  <header><span class="live" id="live"></span><h1>Shiur Translate · Host</h1><button id="out">Sign out</button></header>
+  <main>
+    <div id="status"></div>
+    <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button></div>
+    <div id="pSettings">
+      <div class="qbar"><button class="primary" id="qsBtn">&#9654; Quick start shiur</button><button id="ryBtn">Show RY Yiddish screen</button><button id="stopAllBtn">Stop all translation screens</button><div id="qmsg"></div></div>
+      <div id="hint"></div>
+      <div class="cards" id="cards"></div>
+      <div id="closedBox"></div>
+    </div>
+    <div id="pStations" class="hide">
+      <div class="bulk"><button id="updAll">Update all stations now</button></div>
+      <div id="bulkMsg" class="small muted" style="margin:-4px 2px 10px"></div>
+      <div id="pcs"></div>
+    </div>
+    <p class="small muted" style="margin-top:18px">Updates every 3 seconds. Changes reach a screen within a few seconds.</p>
+  </main>
+</div>
+
+<div id="edit" class="hide" role="dialog" aria-modal="true">
+  <div class="bar"><button id="back">&lsaquo; Back</button><div class="t" id="etitle"></div><span id="bmsg" style="font-size:13px;opacity:.9;margin-left:auto;margin-right:8px;white-space:nowrap"></span><span class="ll" id="ll" title="Green: the screen shows your latest change. Red: still on its way."></span></div>
+  <div class="body" id="ebody"></div>
+</div>
+<div id="selBar" class="hide"><div class="w"><b>Chosen</b><span id="selTxt"></span></div><button class="clr" id="selClr">Clear</button><button class="go" id="selGo">Change settings &rsaquo;</button></div>
+<div id="toast" class="hide"></div>
+
+<script src="settings_ui.js"></script>
+<script>
+{
+const API = "https://fomrwlignszjikrklseq.supabase.co/functions/v1/shiur-web";
+const LANGS = [["fr", "French"], ["es", "Spanish"], ["he", "Hebrew"], ["yi", "Yiddish"], ["en", "English"]];
+const LAYOUT_OPTS = {2: ["cols", "rows"], 3: ["cols", "rows", "bigleft", "bigtop"], 4: ["grid", "cols", "rows"]};
+const LAYOUT_NAME = {cols: "Side by side", rows: "Top and bottom", grid: "Grid", alt: "Tall grid", bigleft: "Big on the left", bigtop: "Big on top"};
+const LAYOUT_ICON = {
+  cols: '<rect x="2" y="2" width="14" height="18"/><rect x="18" y="2" width="14" height="18"/>',
+  rows: '<rect x="2" y="2" width="30" height="8"/><rect x="2" y="12" width="30" height="8"/>',
+  grid: '<rect x="2" y="2" width="14" height="8"/><rect x="18" y="2" width="14" height="8"/><rect x="2" y="12" width="14" height="8"/><rect x="18" y="12" width="14" height="8"/>',
+  alt: '<rect x="2" y="2" width="14" height="8"/><rect x="18" y="2" width="14" height="8"/><rect x="2" y="12" width="14" height="8"/><rect x="18" y="12" width="14" height="8"/>',
+  bigleft: '<rect x="2" y="2" width="18" height="18"/><rect x="22" y="2" width="10" height="8"/><rect x="22" y="12" width="10" height="8"/>',
+  bigtop: '<rect x="2" y="2" width="30" height="11"/><rect x="2" y="15" width="14" height="5"/><rect x="18" y="15" width="14" height="5"/>'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const MORE = {russian:"ru", portuguese:"pt", german:"de", italian:"it", arabic:"ar", dutch:"nl", polish:"pl", ukrainian:"uk", romanian:"ro", hungarian:"hu", czech:"cs", greek:"el", turkish:"tr", persian:"fa", farsi:"fa", amharic:"am", swedish:"sv", norwegian:"no", danish:"da", finnish:"fi", chinese:"zh", japanese:"ja", korean:"ko", hindi:"hi", ladino:"lad", afrikaans:"af", swahili:"sw", bulgarian:"bg", serbian:"sr", croatian:"hr"};
+function askLang() {
+  const v = (prompt("Type the language (for example Russian, Portuguese, German):") || "").trim().toLowerCase(); if (!v) return "";
+  const c = MORE[v] || (/^[a-z]{2,8}$/.test(v) && !(v in MORE) && v.length <= 3 ? v : "");
+  if (!c) alert("That language isn't in my short list. Please add it from the computer's Host tab."); else if (!LANGS.some(l => l[0] === c)) LANGS.push([c, v[0].toUpperCase() + v.slice(1)]);
+  return c;
+}
+const langName = c => (LANGS.find(l => l[0] === c) || [c, c])[1];
+let TOKEN = ""; try { TOKEN = localStorage.getItem("shiurWebToken") || ""; } catch (e) {}
+const D = {stations: [], screens: [], closed: [], labels: {}, last: null, ended: null, newest: ""};
+const ovr = {};        // changes sent from here that the screen has not reported back yet
+let editing = false, sui = null, lastOk = 0, labEdit = null;
+// the chosen screens, as "station|wid" (same rules as the Host tab on the computer)
+const selp = new Set();
+const sk = (st, wid) => st + "|" + wid, isSel = (st, wid) => selp.has(sk(st, wid));
+
+function toast(t, ms) { const e = $("toast"); e.textContent = t; e.classList.remove("hide"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.add("hide"), ms || 3500); }
+async function api(body) {
+  const r = await fetch(API, {method: "POST", headers: {"content-type": "application/json", "x-web-token": TOKEN}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({ok: false}));
+  if (r.status === 401 && body.action !== "login") { signOut(); throw new Error("signin"); }
+  return j;
+}
+function signOut() { TOKEN = ""; try { localStorage.removeItem("shiurWebToken"); } catch (e) {} $("app").classList.add("hide"); $("edit").classList.add("hide"); $("login").classList.remove("hide"); }
+$("lf").addEventListener("submit", async e => {
+  e.preventDefault(); $("lb").disabled = true; $("lmsg").textContent = "";
+  try {
+    const j = await api({action: "login", password: $("pw").value});
+    if (j.ok) { TOKEN = j.token; try { localStorage.setItem("shiurWebToken", TOKEN); } catch (x) {} $("pw").value = ""; start(); }
+    else $("lmsg").textContent = j.error || "Couldn't sign in.";
+  } catch (x) { $("lmsg").textContent = "Couldn't reach the host. Check the internet connection."; }
+  $("lb").disabled = false;
+});
+$("out").onclick = signOut;
+
+// ---------- data
+const rank = x => !x.online ? 3 : x.typist_active ? 0 : (D.screens.some(z => z.station_id === x.id) || (x.screens || []).length) ? 1 : 2;
+const byName = (a, b) => String(a.name || "").localeCompare(String(b.name || ""), undefined, {numeric: true, sensitivity: "base"});
+const stName = id => (D.stations.find(s => s.id === id) || {name: id}).name;
+const stLabel = id => (D.labels && D.labels[id]) || "";
+const verNum = v => String(v || "0").split(".").map(n => parseInt(n, 10) || 0);
+const verCmp = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+function eff(station, p) { const o = ovr[station + "|" + p.wid]; return o && Date.now() - o.at < 20000 ? Object.assign({}, p.settings || {}, o.vals) : (p.settings || {}); }
+function setOvr(station, wid, vals) { const k = station + "|" + wid, o = ovr[k] || (ovr[k] = {vals: {}, at: 0}); Object.assign(o.vals, vals); o.at = Date.now(); }
+function dropOvr() {
+  for (const [k, o] of Object.entries(ovr)) {
+    if (Date.now() - o.at > 20000) { delete ovr[k]; continue; }
+    const [st, wid] = k.split("|"), p = D.screens.find(r => r.station_id === st && String(r.wid) === wid);
+    if (p && Date.now() - o.at > 1500 && Object.entries(o.vals).every(([kk, v]) => typeof v === "number" ? Math.abs((p.settings[kk] ?? 1e9) - v) < 0.06 : p.settings[kk] === v)) delete ovr[k];
+  }
+}
+function cards() {
+  const by = {};
+  for (const r of D.screens) {
+    const s = r.settings || {}, g = s._g || 0, key = r.station_id + "|" + (g ? "g" + g : "w" + r.wid);
+    (by[key] = by[key] || {key, station: r.station_id, layout: s._layout || "", panes: []}).panes.push(r);
+  }
+  const out = Object.values(by);
+  for (const c of out) c.panes.sort((a, b) => ((a.settings._idx || 0) - (b.settings._idx || 0)) || (a.wid - b.wid));
+  const rk = id => { const x = D.stations.find(s => s.id === id); return x ? rank(x) : 4; };
+  out.sort((a, b) => rk(a.station) - rk(b.station) || byName({name: stName(a.station)}, {name: stName(b.station)}) || a.panes[0].wid - b.panes[0].wid);
+  return out;
+}
+const selCards = () => cards().filter(c => c.panes.some(p => isSel(c.station, p.wid)));
+const targets = () => { const out = []; for (const c of selCards()) for (const p of c.panes) if (isSel(c.station, p.wid)) out.push({station: c.station, wid: p.wid, pane: p}); return out; };
+function pruneSel() { const have = new Set(); for (const c of cards()) for (const p of c.panes) have.add(sk(c.station, p.wid)); for (const k of [...selp]) if (!have.has(k)) selp.delete(k); }
+function clickCard(c, wid) {
+  if (!c.panes.some(p => p.wid === wid)) return;
+  const k = sk(c.station, wid); if (selp.has(k)) selp.delete(k); else selp.add(k);   // each black screen on its own
+}
+const selLine = c => esc(stName(c.station)) + " · " + c.panes.filter(p => isSel(c.station, p.wid)).map(p => esc(p.name || langName(p.code))).join(" + ");
+
+// ---------- drawing a screen
+function txStyle(s) {
+  const n = (k, d) => (typeof s[k] === "number" ? s[k] : d), bw = Math.min(6, n("borderWidth", 0) / 6), rot = n("rotate", 0);
+  const font = String((s.customFont && s.customFont.trim()) || s.fontFamily || "Segoe UI").replace(/["\\;]/g, "");
+  return `transform:rotate(${rot}deg) scale(${rot ? 0.94 : 1});background:${esc(s.bgColor || "#000")};color:${esc(s.textColor || "#fff")};border:${bw}px solid ${esc(s.borderColor || "#2F6FED")};padding:${n("marginTop", 2)}cqh ${n("marginRight", 3)}cqw ${n("marginBottom", 2)}cqh ${n("marginLeft", 3)}cqw;font:${s.bold ? 700 : 400} ${n("fontSize", 5.5)}cqh/${n("lineHeight", 1.3)} "${esc(font)}","Segoe UI",Arial,sans-serif;direction:${s.direction === "rtl" ? "rtl" : "ltr"}`;
+}
+const paneText = (p, k) => esc((p.txt || "").split("\n").filter(Boolean).slice(-k).join("\n")) || '<span style="opacity:.35">…</span>';
+function gridCSS(n, layout) {
+  if (n < 2) return "grid-template-columns:1fr";
+  if (layout === "rows") return `grid-template-columns:1fr;grid-template-rows:repeat(${n},1fr)`;
+  if (layout === "grid" || layout === "alt") return `grid-template-columns:repeat(${Math.ceil(Math.sqrt(n))},1fr)`;
+  return `grid-template-columns:repeat(${n},1fr)`;
+}
+function picHTML(c) {
+  const n = c.panes.filter(p => isSel(c.station, p.wid)).length, part = n > 0;
+  return `<div class="pic" style="${gridCSS(c.panes.length, c.layout)}">${c.panes.map(p => {
+    const s = eff(c.station, p), on = isSel(c.station, p.wid);
+    return `<div class="pane${part ? (on ? " picked" : " dim") : ""}" data-wid="${p.wid}" style="background:#000"><span class="tag">${esc(p.name || langName(p.code))}</span><div class="tx" style="${txStyle(s)}">${paneText(p, 10)}</div></div>`;
+  }).join("")}</div>`;
+}
+
+// ---------- the main list
+function render() {
+  { const a = document.activeElement; if (a && a.tagName === "SELECT") { window.__renderLater = true; return; } }   // never rebuild the page while a drop-down is open
+  $("live").classList.toggle("on", Date.now() - lastOk < 8000);
+  const typ = D.stations.find(x => x.typist_active), e = D.ended, lt = D.last;
+  const when = t => new Date(t).toLocaleString(undefined, {weekday: "short", hour: "2-digit", minute: "2-digit"});
+  let st = "";
+  if (typ) st = `<div class="note ok"><b>Shiur running.</b> ${esc(typ.name)} is the typist${typ.doc ? " · " + esc(typ.doc) : ""}.</div>`;
+  else if (e && e.at) st = `<div class="note">Last shiur ended ${esc(when(e.at))} by ${esc(e.name || "the typist")}.</div>`;
+  else if (lt && lt.at) st = `<div class="note">No typist running. Last typist: ${esc(lt.name)}, ${esc(when(lt.at))}.</div>`;
+  $("status").innerHTML = st;
+  pruneSel();
+  const cs = cards(), chosen = selCards();
+  $("hint").innerHTML = cs.length && !chosen.length ? `<div class="hint">&#128070; Tap a screen to edit its settings<small>Tap more than one to change them together.</small></div>` : "";
+  $("cards").innerHTML = cs.length ? cs.map(c => { const on = c.panes.some(p => isSel(c.station, p.wid)); return `<div class="card${on ? " sel" : ""}" data-card="${esc(c.key)}" role="button">${picHTML(c)}
+      <div class="cap"><span class="dot ok"></span><b>${esc(stName(c.station))}</b><span class="muted">${c.panes.map(p => esc(p.name || langName(p.code))).join(" + ")}</span>${on ? '<span class="chosen">&#10003; chosen</span>' : ""}${stLabel(c.station) ? `<span class="capd">${esc(stLabel(c.station))}</span>` : ""}</div></div>`; }).join("")
+    : '<div class="note muted">No screen is open on any computer right now.</div>';
+  $("selBar").classList.toggle("hide", !chosen.length || sub !== "settings"); document.body.classList.toggle("hasSel", !!chosen.length && sub === "settings"); if (typeof ryDraw === "function") ryDraw();
+  $("selTxt").innerHTML = chosen.map(selLine).join("; ");
+  const when2 = t => new Date(t * 1000).toLocaleTimeString(undefined, {hour: "2-digit", minute: "2-digit"});
+  $("closedBox").innerHTML = D.closed.map(r => {
+    const s = r.settings || {}, codes = String(s._codes || r.code || "").split(",").filter(Boolean), d = stLabel(r.station_id);
+    return `<div class="closed"><div class="t">Closed at ${esc(when2(s._closed))}: <b>${codes.map(k => esc(langName(k))).join(" + ")}</b> on <b>${esc(stName(r.station_id))}</b>${d ? ` <span class="muted">(${esc(d)})</span>` : ""}</div>
+      <div class="small muted">If it was closed by mistake, open it again with the same look.</div>
+      <div class="acts"><button class="re" data-reopen="${esc(r.station_id)}|${r.wid}">Reopen</button><button data-forget="${esc(r.station_id)}|${r.wid}">Dismiss</button></div></div>`;
+  }).join("");
+  const list = D.stations.slice().sort((a, b) => rank(a) - rank(b) || byName(a, b));
+  const WAIT = /isn't running the typist|Looking for the typist/;
+  $("pcs").innerHTML = list.map(x => {
+    const shows = [];
+    if (x.typist_active) shows.push(`<span class="chip typ">Typist</span>`);
+    const sn = D.screens.filter(z => z.station_id === x.id);
+    if (sn.length) {
+      const gs = new Map();
+      for (const z of sn) { const g = (z.settings && z.settings._g) || "w" + z.wid; (gs.get(g) || gs.set(g, []).get(g)).push(z); }
+      for (const ps of gs.values()) shows.push(`<span class="chip">${ps.sort((a, b) => (a.settings._idx || 0) - (b.settings._idx || 0)).map(z => esc(langName(z.code))).join(" + ")}</span>`);
+    } else for (const s of x.screens || []) shows.push(`<span class="chip">${esc(langName(s.code))}</span>`);
+    const old = D.newest && verCmp(x.version, D.newest) < 0, remote = verCmp(x.version, "2.1.26") >= 0;
+    const real = (x.issues || []).filter(i => !WAIT.test(i));
+    const lastTag = lt && lt.id === x.id && !x.typist_active ? ` · last typist ${esc(when(lt.at))}` : "";
+    return `<div class="pc"><div class="top"><span class="dot ${x.online ? (real.length ? "warn" : "ok") : ""}"></span><span class="nm">${esc(x.name)}</span>
+        ${shows.length ? '<span class="arr">&rarr;</span>' + shows.join("") : `<span class="muted small">${x.online ? "no screens open" : "offline"}</span>`}</div>
+      <div class="sub">Version ${esc(x.version || "?")}${old ? ` <span class="chip old">${remote ? "update pending" : "needs Update now on the PC"}</span>` : ""}${lastTag}${x.online ? "" : " · seen " + esc(ago(x.last_seen))}</div>
+      ${descRow(x)}
+      ${x.online && real.length ? `<div class="iss">${esc(real[0])}</div>` : ""}
+      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a screen on this computer"><option value="">Start screen&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
+  }).join("") || '<div class="note muted">No computers yet.</div>';
+}
+function descRow(x) {
+  if (labEdit === x.id) return `<div class="desc"><input id="labIn" maxlength="80" value="${esc(stLabel(x.id))}" placeholder="e.g. Back of the Beis Medrash, left TV" aria-label="Description"><button class="save" data-labsave="${esc(x.id)}">Save</button><button data-labcancel>Cancel</button></div>`;
+  const d = stLabel(x.id);
+  return `<div class="desc">${d ? `<span class="d">${esc(d)}</span><button data-label="${esc(x.id)}">&#9998; Change</button>` : `<button class="add" data-label="${esc(x.id)}">+ Add a description</button>`}</div>`;
+}
+async function saveLabel(id) {
+  const v = ($("labIn") || {}).value || "";
+  const r = await api({action: "label", target: id, label: v.trim()}).catch(() => ({ok: false}));
+  if (r.ok) { D.labels[id] = r.label || ""; if (!r.label) delete D.labels[id]; toast(r.label ? "Description saved." : "Description removed."); }
+  else toast("Not saved: " + (r.error || "couldn't reach the host"));
+  labEdit = null; render();
+}
+function ago(iso) { const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000); if (!isFinite(s)) return "?"; if (s < 3600) return Math.round(s / 60) + " min ago"; if (s < 86400) return Math.round(s / 3600) + " h ago"; return Math.round(s / 86400) + " days ago"; }
+document.addEventListener("click", async e => {
+  const c = e.target.closest("[data-card]");
+  if (c) { const card = cards().find(x => x.key === c.dataset.card); if (!card) return; const pe = e.target.closest(".pane[data-wid]"); if (!pe) return; clickCard(card, +pe.dataset.wid); return render(); }
+  const lb = e.target.closest("[data-label],[data-labsave],[data-labcancel]");
+  if (lb) {
+    if (lb.dataset.label) { labEdit = lb.dataset.label; render(); const i = $("labIn"); if (i) { i.focus(); i.select(); } }
+    else if (lb.dataset.labsave) saveLabel(lb.dataset.labsave);
+    else { labEdit = null; render(); }
+    return;
+  }
+  const rb = e.target.closest("[data-reopen],[data-forget]");
+  if (rb) {
+    const [station, wid] = (rb.dataset.reopen || rb.dataset.forget).split("|"), re = !!rb.dataset.reopen;
+    rb.disabled = true;
+    const r = await api({action: "display", target: station, wid: +wid, patch: {_do: re ? "reopen" : "forget"}}).catch(() => ({ok: false}));
+    toast(r.ok ? (re ? "Reopening. It appears within a few seconds." : "Dismissed.") : "Not done: " + (r.error || "couldn't reach the host"));
+    if (r.ok) D.closed = D.closed.filter(z => !(z.station_id === station && String(z.wid) === wid));
+    render(); return;
+  }
+  const b = e.target.closest("[data-restart],[data-remove]"); if (!b) return;
+  if (!b.classList.contains("armed")) { b.classList.add("armed"); const t0 = b.textContent; b.textContent = "Tap again to confirm"; setTimeout(() => { b.classList.remove("armed"); b.textContent = t0; }, 4000); return; }
+  b.disabled = true;
+  const r = await api(b.dataset.restart ? {action: "restart", target: b.dataset.restart} : {action: "remove", target: b.dataset.remove}).catch(() => ({ok: false}));
+  toast(r.ok ? (b.dataset.restart ? "Restart sent. It happens within a few seconds." : "Taken off the list.") : "Not done: " + (r.error || "couldn't reach the host"));
+  refresh();
+});
+
+document.addEventListener("change", async e => {
+  const sel = e.target.closest("select[data-startscr]"); if (!sel || !sel.value) return;
+  const code = sel.value, id = sel.dataset.startscr; sel.value = ""; sel.disabled = true;
+  const r = await api({action: "display", target: id, wid: 0, patch: {_setup: code}}).catch(() => ({ok: false}));
+  sel.disabled = false;
+  toast(r.ok ? "Starting " + langName(code) + ". It opens within a few seconds." : "Not done: " + (r.error || "couldn't reach the host"));
+});
+
+// ---------- editing the chosen screens
+$("selClr").onclick = () => { selp.clear(); render(); };
+$("selGo").onclick = () => openEdit();
+let buf = {}, bufTs = [], bufTimer = null, editSig = "";
+function light(on) { const l = $("ll"); if (l) l.classList.toggle("red", !on); }
+function lightCheck() { light(!Object.keys(buf).length && !Object.keys(ovr).length); }
+function msg(t, cls) { const m = $("msg"); if (m) { m.textContent = t; m.className = cls || ""; } const bm = $("bmsg"); if (bm) { bm.textContent = t || ""; bm.style.color = cls === "bad" ? "#ff8a8a" : ""; } }
+function setLive(patch) {
+  const ts = targets(); if (!ts.length) return;
+  for (const t of ts) setOvr(t.station, t.wid, patch);
+  Object.assign(buf, patch); bufTs = ts;
+  clearTimeout(bufTimer);
+  bufTimer = setTimeout(sendBuf, 250);
+  drawEdit(false);
+}
+async function sendBuf() {
+  const patch = buf, ts = bufTs; buf = {};
+  if (!Object.keys(patch).length) return;
+  msg("Sending…"); light(false);
+  let ok = true;
+  for (const t of ts) { const r = await api({action: "display", target: t.station, wid: t.wid, patch}).catch(() => ({ok: false})); ok = ok && r.ok; }
+  msg(ok ? "Sent. The screen changes within a few seconds." : "Not sent. Check the internet connection and try again.", ok ? "ok" : "bad");
+}
+async function sendDo(station, wid, d, text) {
+  msg(text || "Sending…"); light(false); setTimeout(lightCheck, 6000);
+  const r = await api({action: "display", target: station, wid, patch: {_do: d}}).catch(() => ({ok: false}));
+  msg(r.ok ? "Sent. The screen changes within a few seconds." : "Not sent: " + (r.error || "couldn't reach the host"), r.ok ? "ok" : "bad");
+}
+function openEdit() { if (!selCards().length) return; editing = true; editSig = ""; $("edit").classList.remove("hide"); document.body.style.overflow = "hidden"; drawEdit(true); $("edit").scrollTop = 0; }
+$("back").onclick = () => { editing = false; $("edit").classList.add("hide"); document.body.style.overflow = ""; sui = null; render(); };
+function langHTML(one, cs) {
+  if (!one) return `<div class="note">${cs.length > 1 ? "Choose just one screen to change its languages or arrangement." : "Nothing chosen."}</div>`;
+  const n = one.panes.length, lo = LAYOUT_OPTS[n] || (n > 4 ? ["grid", "alt"] : []);
+  return `<div class="sbox" style="margin-top:0"><div class="h">This screen: ${esc(stName(one.station))}</div><div class="row">${one.panes.map(p => `<div class="langrow"><select data-lang="${p.wid}" aria-label="Language">${LANGS.map(([k, v]) => `<option value="${k}"${k === p.code ? " selected" : ""}>${v}</option>`).join("")}<option value="__new">&#xFF0B; Add a new language&hellip;</option></select>${n > 1 ? `<button data-rm="${p.wid}" aria-label="Take ${esc(p.name || p.code)} off this screen">&times;</button>` : ""}</div>`).join("")}
+        <select class="pill" data-add style="width:100%"><option value="">+ Add a language to this screen</option>${LANGS.filter(([k]) => !one.panes.some(p => p.code === k)).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}<option value="__new">&#xFF0B; A language that is not in the list&hellip;</option></select></div>`
+    + (n > 1 ? `<div class="row"><span class="lab">Arrangement</span>${lo.map(id => `<button class="pill${id === one.layout ? " on" : ""}" data-lay="${id}"><svg viewBox="0 0 34 22">${LAYOUT_ICON[id] || ""}</svg>${LAYOUT_NAME[id] || id}</button>`).join("")}<button class="pill" data-swap>&#8645; Swap</button></div>` : "") + "</div>";
+}
+function drawEdit(full) {
+  const cs = selCards();
+  if (!cs.length) { msg(""); $("etitle").innerHTML = "<b>Nothing chosen</b>"; $("ebody").innerHTML = '<div class="note">The chosen screens were closed, or their computers stopped sending pictures. Go back and tap a screen.</div>'; editSig = ""; sui = null; return; }
+  const sig = cs.map(c => c.key + ":" + c.panes.map(p => p.wid + p.code + (isSel(c.station, p.wid) ? "+" : "-")).join(",") + c.layout).join(";");
+  const pics = () => `<div class="pics${cs.length > 1 ? " many" : ""}">${cs.map(c => `<div>${picHTML(c)}${cs.length > 1 ? `<div class="lbl">${esc(stName(c.station))}</div>` : ""}</div>`).join("")}</div>`;
+  if (!full && sig === editSig) { const el = $("ebody").querySelector(".pics"); if (el) el.outerHTML = pics(); if (sui) sui.sync(); return; }
+  editSig = sig;
+  const ts = targets();
+  $("etitle").innerHTML = cs.length === 1 ? `<b>${esc(stName(cs[0].station))}</b><span>${cs[0].panes.map(p => esc(p.name || langName(p.code))).join(" + ")}${stLabel(cs[0].station) ? " · " + esc(stLabel(cs[0].station)) : ""}</span>` : `<b>${cs.length} screens</b><span>changed together</span>`;
+  const one = cs.length === 1 ? cs[0] : null, n = one ? one.panes.length : 0, lo = one ? (LAYOUT_OPTS[n] || (n > 4 ? ["grid", "alt"] : [])) : [];
+  $("ebody").innerHTML = pics()
+    + `<div id="msg"></div>`
+    + `<div id="panelBox"><div class="nowed"><span>Now editing</span>${cs.map(c => `<b>${selLine(c)}</b>`).join("")}${cs.some(c => c.panes.length > 1) ? `<small>Tap a language on the picture to edit only that one (tap it again to add it back).</small>` : ""}${ts.length > 1 ? "<small>A change applies to all of them.</small>" : ""}</div></div>`
+;
+  sui = window.SettingsUI ? SettingsUI.build($("panelBox"), {
+    id: "web",
+    extraTab: {key: "lang", label: "Languages", mount(el) { el.innerHTML = langHTML(one, cs); }},
+    get() { const t = targets()[0]; return t ? eff(t.station, t.pane) : {}; },
+    set(patch) { setLive(patch); },
+    note: "Changes reach the screens within a few seconds. Each language keeps its own settings for every shiur.",
+  }) : null;
+}
+$("ebody").addEventListener("click", e => {
+  const pe = e.target.closest(".pics .pane"), cardEl = pe && pe.closest(".pics > div");
+  if (pe) {
+    const cs = selCards(), i = [...$("ebody").querySelectorAll(".pics > div")].indexOf(cardEl), c = cs[i];
+    if (c && c.panes.length > 1) { const k = sk(c.station, +pe.dataset.wid); if (selp.has(k)) { if (targets().length > 1) selp.delete(k); } else selp.add(k); drawEdit(true); }
+    return;
+  }
+  const one = selCards().length === 1 ? selCards()[0] : null; if (!one) return;
+  const t = e.target.closest("[data-lay],[data-swap],[data-rm]"); if (!t) return;
+  if (t.dataset.lay) return sendDo(one.station, one.panes[0].wid, "layout:" + t.dataset.lay, "Changing the arrangement…");
+  if (t.hasAttribute("data-swap")) return sendDo(one.station, one.panes[0].wid, "swap", "Swapping the order…");
+  if (t.dataset.rm) {
+    if (!t.classList.contains("armed")) { t.classList.add("armed"); t.textContent = "?"; setTimeout(() => { t.classList.remove("armed"); t.innerHTML = "&times;"; }, 3500); return; }
+    return sendDo(one.station, +t.dataset.rm, "remove", "Taking it off the screen…");
+  }
+});
+$("ebody").addEventListener("change", e => {
+  const one = selCards().length === 1 ? selCards()[0] : null; if (!one) return;
+  const t = e.target;
+  if (t.value === "__new") {
+    const isAdd = t.hasAttribute("data-add"), wid = +t.dataset.lang;
+    if (isAdd) t.value = ""; else { const p = one.panes.find(x => x.wid === wid); if (p) t.value = p.code; }
+    const code = askLang(); if (!code) return;
+    return isAdd ? sendDo(one.station, one.panes[0].wid, "add:" + code, "Adding " + langName(code) + "…") : sendDo(one.station, wid, "lang:" + code, "Switching to " + langName(code) + "…");
+  }
+  if (t.dataset.lang) return sendDo(one.station, +t.dataset.lang, "lang:" + t.value, "Switching to " + langName(t.value) + "…");
+  if (t.hasAttribute("data-add") && t.value) { const v = t.value; t.value = ""; return sendDo(one.station, one.panes[0].wid, "add:" + v, "Adding " + langName(v) + "…"); }
+});
+
+
+// ---------- sub-tabs, Quick start, RY screen, update all, swipe
+const SUBS = ["settings", "stations"];
+let sub = "settings";
+function setSub(k) {
+  sub = k; $("pSettings").classList.toggle("hide", k !== "settings"); $("pStations").classList.toggle("hide", k !== "stations");
+  document.querySelectorAll("#subtabs button").forEach(b => b.classList.toggle("on", b.dataset.sub === k));
+  document.body.classList.toggle("hasSel", k === "settings" && !!selCards().length); $("selBar").classList.toggle("hide", k !== "settings" || !selCards().length);
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("#subtabs button").forEach(b => b.onclick = () => setSub(b.dataset.sub));
+const QS = [{pc: "038", codes: ["fr"], layout: ""}, {pc: "040", codes: ["yi", "he"], layout: "cols"}, {pc: "044", codes: ["es"], layout: ""}];
+const pcByNum = n => D.stations.find(x => new RegExp("(^|\\D)0?" + n + "(\\D|$)").test(String(x.name || "")) || new RegExp("(^|\\D)0?" + n + "(\\D|$)").test(String(x.computer || "")));
+let qmTimer = null;
+function qmsg(t, cls) { const m = $("qmsg"); m.textContent = t; m.className = cls || ""; clearTimeout(qmTimer); if (t) qmTimer = setTimeout(() => { m.textContent = ""; }, cls === "bad" ? 7000 : 12000); }
+$("qsBtn").onclick = async () => {
+  if (!$("qsBtn").classList.contains("armed")) { $("qsBtn").classList.add("armed"); $("qsBtn").textContent = "Tap again to start"; setTimeout(() => { $("qsBtn").classList.remove("armed"); $("qsBtn").innerHTML = "&#9654; Quick start shiur"; }, 4000); return; }
+  $("qsBtn").classList.remove("armed"); $("qsBtn").innerHTML = "&#9654; Quick start shiur";
+  const done = [], missing = [];
+  for (const q of QS) {
+    const x = pcByNum(q.pc);
+    if (!x || !x.online) { missing.push("HKD" + q.pc + (x ? " is offline" : " hasn't joined")); continue; }
+    const patch = {_setup: q.codes.join(",")}; if (q.layout) patch._layout = q.layout;
+    const r = await api({action: "display", target: x.id, wid: 0, patch}).catch(() => ({ok: false}));
+    if (r.ok) done.push("HKD" + q.pc + " " + q.codes.map(langName).join(" + ")); else missing.push("HKD" + q.pc + ": " + (r.error || "not sent"));
+  }
+  qmsg((done.length ? "Starting: " + done.join(" · ") + ". " : "") + (missing.length ? "Not started: " + missing.join("; ") + "." : ""), missing.length ? "bad" : "ok");
+};
+$("stopAllBtn").onclick = async () => {
+  const b = $("stopAllBtn");
+  if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to stop them all"; setTimeout(() => { b.classList.remove("armed"); b.textContent = "Stop all translation screens"; }, 4000); return; }
+  b.classList.remove("armed"); b.textContent = "Stop all translation screens";
+  const ids = [...new Set(D.screens.map(z => z.station_id))]; if (!ids.length) return qmsg("No translation screens are open.", "bad");
+  let ok = 0;
+  for (const id of ids) { const r = await api({action: "display", target: id, wid: 0, patch: {_stop: true}}).catch(() => ({ok: false})); if (r.ok) ok++; }
+  qmsg(ok ? "Stopping the screens on " + ok + " computer" + (ok > 1 ? "s" : "") + "…" : "Not sent.", ok ? "ok" : "bad");
+};
+// The RY screen is "on" when HKD044's screen shows Yiddish. Read from what is really on the screen, so the PC and the phone always agree.
+const ryPane = () => { const x = pcByNum("044"); if (!x) return null; const mine = D.screens.filter(z => z.station_id === x.id).sort((a, b) => a.wid - b.wid); return mine.length ? {x, mine, yi: mine.find(z => z.code === "yi"), es: mine.find(z => z.code === "es")} : {x, mine}; }
+function ryDraw() { const r = ryPane(), on = !!(r && r.yi); const b = $("ryBtn"); b.classList.toggle("on", on); b.textContent = on ? "RY screen is on: tap to go back to Spanish" : "Show RY Yiddish screen"; }
+$("ryBtn").onclick = async () => {
+  const r = ryPane(); if (!r || !r.x.online) return qmsg("HKD044 isn't connected right now.", "bad");
+  if (!r.mine.length) return qmsg("HKD044 has no screen open. Use Quick start first.", "bad");
+  const pane = r.yi || r.es || r.mine[0], back = !!r.yi;
+  const j = await api({action: "display", target: r.x.id, wid: pane.wid, patch: {_do: "lang:" + (back ? "es" : "yi")}}).catch(() => ({ok: false}));
+  qmsg(j.ok ? (back ? "HKD044 is going back to Spanish." : "HKD044 is switching to Yiddish. HKD040 is not touched.") : "Not sent: " + (j.error || "couldn't reach the host"), j.ok ? "ok" : "bad");
+};
+function bmsg(t) { $("bulkMsg").textContent = t; }
+$("updAll").onclick = async () => {
+  const old = D.stations.filter(x => x.online && D.newest && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0);
+  if (!old.length) return bmsg("Every connected computer is already on " + (D.newest || "the newest version") + ".");
+  for (const x of old) await api({action: "restart", target: x.id}).catch(() => {});
+  bmsg("Asked " + old.length + " computer(s) to update. They come back within about a minute.");
+};
+// Swiping sideways changes tabs; nothing else moves sideways.
+{
+  let x0 = 0, y0 = 0, t0 = 0, ok = false;
+  document.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); ok = e.touches.length === 1 && !e.target.closest("input[type=range],select,textarea,.su-slider,[data-nosw]"); }, {passive: true});
+  document.addEventListener("touchend", e => {
+    if (!ok) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - t0 > 700) return;
+    const dir = dx < 0 ? 1 : -1;
+    if (editing) { const tabs = [...$("edit").querySelectorAll("[data-tab]")], i = tabs.findIndex(b => b.classList.contains("on") || b.classList.contains("active")), j = i + dir; if (i >= 0 && tabs[j]) tabs[j].click(); return; }
+    if ($("app").classList.contains("hide")) return;
+    const j = SUBS.indexOf(sub) + dir; if (SUBS[j]) setSub(SUBS[j]);
+  }, {passive: true});
+}
+
+// ---------- refresh every 3 seconds
+let busy = false;
+async function refresh() {
+  if (busy || !TOKEN || document.hidden) return;
+  busy = true;
+  try {
+    const j = await api({action: "overview"});
+    if (j.ok) { D.stations = j.stations || []; const all = j.screens || []; D.screens = all.filter(r => !(r.settings && r.settings._closed)); D.closed = all.filter(r => r.settings && r.settings._closed).filter(r => {
+      // not offered once the same language(s) are on a screen of that computer again
+      const mine = D.screens.filter(z => z.station_id === r.station_id).map(z => z.code);
+      return !String(r.settings._codes || r.code).split(",").every(c => mine.includes(c));
+    }); D.labels = j.labels || {}; D.last = j.last_typist; D.ended = j.ended; D.newest = j.newest || ""; lastOk = Date.now(); dropOvr(); lightCheck(); }
+  } catch (e) {}
+  busy = false;
+  if (editing) drawEdit(false); else if (!labEdit) render();
+}
+function start() { $("login").classList.add("hide"); $("app").classList.remove("hide"); refresh(); }
+setInterval(refresh, 3000);
+document.addEventListener("change", e => { const t = e.target; if (t && t.tagName === "SELECT") setTimeout(() => { try { t.blur(); } catch (x) {} }, 80); });
+document.addEventListener("focusout", e => { if (e.target && e.target.tagName === "SELECT" && window.__renderLater) setTimeout(() => { if (!(document.activeElement && document.activeElement.tagName === "SELECT")) { window.__renderLater = false; render(); } }, 250); });
+document.addEventListener("visibilitychange", refresh);
+document.addEventListener("keydown", e => {
+  if (!labEdit || e.target.id !== "labIn") return;
+  if (e.key === "Enter") { e.preventDefault(); saveLabel(labEdit); }
+  if (e.key === "Escape") { labEdit = null; render(); }
+});
+if (TOKEN) start(); else $("login").classList.remove("hide");
+}
+</script>
+</body>
+</html>
