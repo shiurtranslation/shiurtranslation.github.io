@@ -13,8 +13,9 @@
   :root { --fs: 30px; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #000; color: #f4f1ea; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
-  body { display: flex; flex-direction: column; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
   [hidden] { display: none !important; }
+  button { font-family: inherit; }
 
   /* sign in */
   #login { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
@@ -25,25 +26,33 @@
   #login button { margin-top: 14px; width: 100%; font: 600 20px "Segoe UI", system-ui, sans-serif; padding: 14px; border: 0; border-radius: 10px; color: #fff; background: linear-gradient(135deg, #5b8cff, #9b6bff); cursor: pointer; }
   #login .err { color: #ff8a80; min-height: 22px; margin-top: 12px; font-size: 15px; }
 
-  /* tabs */
-  #bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); background: #0b0f1a; border-bottom: 1px solid #1f2740; overflow-x: auto; flex: none; }
-  .tab { flex: none; font: 600 17px "Segoe UI", system-ui, sans-serif; padding: 10px 16px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #9aa3b8; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  /* top bar */
+  #top { display: flex; align-items: center; gap: 6px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); background: #0b0f1a; border-bottom: 1px solid #1f2740; flex: none; }
+  .tbtn { flex: none; font: 600 16px "Segoe UI", system-ui, sans-serif; height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid #2a3350; background: #111624; color: #dfe3ee; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .tbtn.on { background: #1b2440; color: #fff; border-color: #5b6ea8; }
+  .tbtn svg { width: 22px; height: 22px; }
+  #top .grow { flex: 1; }
+  #title { font-weight: 600; font-size: 17px; color: #c9cfdd; padding: 0 6px; white-space: nowrap; }
+
+  /* panes */
+  #panes { flex: 1; display: flex; min-height: 0; }
+  #panes.rows { flex-direction: column; }
+  .pane { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  #panes.cols .pane + .pane { border-left: 2px solid #1f2740; }
+  #panes.rows .pane + .pane { border-top: 2px solid #1f2740; }
+  .langs { display: flex; gap: 6px; padding: 8px 10px; overflow-x: auto; background: #070a12; border-bottom: 1px solid #161d31; flex: none; }
+  .tab { flex: none; font: 600 16px "Segoe UI", system-ui, sans-serif; padding: 8px 14px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #9aa3b8; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   .tab.on { background: #1b2440; color: #fff; border-color: #34406a; }
   .tab .dot { width: 8px; height: 8px; border-radius: 50%; background: #3a4566; }
   .tab .dot.live { background: #3ddc84; }
-  .tab.host { margin-left: auto; }
-  .size { flex: none; display: flex; gap: 4px; margin-left: 6px; }
-  .size button { font: 600 16px "Segoe UI", system-ui, sans-serif; width: 42px; height: 40px; border-radius: 10px; border: 1px solid #2a3350; background: #111624; color: #dfe3ee; cursor: pointer; }
-
-  /* reading */
-  #view { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 22px 26px 40vh; font-size: var(--fs); line-height: 1.4; }
-  #view.rtl { direction: rtl; text-align: right; }
-  #view p { margin: 0 0 .35em; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .view { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 22px 26px 35vh; font-size: var(--fs); line-height: 1.4; }
+  .view.rtl { direction: rtl; text-align: right; }
+  .view p { margin: 0 0 .35em; white-space: pre-wrap; overflow-wrap: anywhere; }
   .aix { background: rgba(240,169,59,.32); border-radius: .25em; padding: 0 .3em; font-style: italic; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .new { animation: fade .5s ease-out; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-  #note { white-space: pre-line; flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; color: #9aa3b8; font-size: 22px; line-height: 1.45; }
-  #jump { position: fixed; right: 18px; bottom: 22px; font: 600 17px "Segoe UI", system-ui, sans-serif; padding: 12px 18px; border-radius: 24px; border: 0; color: #fff; background: linear-gradient(135deg, #5b8cff, #9b6bff); box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }
+  .note { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; color: #9aa3b8; font-size: 22px; line-height: 1.45; white-space: pre-line; }
+  .jump { position: absolute; right: 16px; bottom: 18px; font: 600 16px "Segoe UI", system-ui, sans-serif; padding: 11px 16px; border-radius: 24px; border: 0; color: #fff; background: linear-gradient(135deg, #5b8cff, #9b6bff); box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }
   #hostframe { flex: 1; border: 0; width: 100%; background: #0f1426; }
 </style>
 </head>
@@ -59,16 +68,24 @@
   </form>
 </div>
 
-<div id="bar" hidden></div>
-<div id="view" hidden></div>
-<div id="note" hidden></div>
-<button id="jump" hidden>Newest ↓</button>
+<div id="top" hidden>
+  <span id="title">Shiur Translation</span>
+  <span class="grow"></span>
+  <button class="tbtn" id="lay1" title="One language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/></svg></button>
+  <button class="tbtn" id="lay2" title="Two languages side by side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg></button>
+  <button class="tbtn" id="lay3" title="Two languages, one above the other"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/></svg></button>
+  <button class="tbtn" id="smaller" title="Smaller text">A−</button>
+  <button class="tbtn" id="bigger" title="Bigger text">A+</button>
+  <button class="tbtn" id="hostBtn">Host</button>
+</div>
+
+<div id="panes" hidden></div>
 <iframe id="hostframe" title="Host" hidden></iframe>
 
 <script>
 "use strict";
-// The tablet viewer. The site password gives a token that can only READ translations (nothing on the app can be changed from here).
-// The Host tab is the Host page, which asks for its own second password.
+// The tablet viewer. The site password gives a token that can only READ translations; nothing on the app can be changed from here.
+// The Host button opens the Host page, which asks for its own second password.
 const BASE = "https://fomrwlignszjikrklseq.supabase.co";
 const KEY = "sb_publishable_NTB7ANptB9oNu_EFuXisZQ_LHQ7B89A";   // a public key: by itself it can read nothing
 const BUILTIN = [
@@ -76,7 +93,6 @@ const BUILTIN = [
   {code: "he", name: "עברית"}, {code: "yi", name: "ייִדיש"},
 ];
 const RTL = new Set(["he", "yi", "ar", "fa", "ur"]);
-
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -84,22 +100,170 @@ const store = {
 };
 const $ = (id) => document.getElementById(id);
 let token = store.get("st_view") || "";
-let current = (location.hash || "").slice(1) || store.get("st_tab") || "en";
-let live = new Set();
-let extra = [];          // languages added later (not in the built-in list)
-let lastTs = 0, lastText = "", timer = null, busy = false;
+let live = new Set(), extra = [];
 let fs = Number(store.get("st_fs")) || 30;
+let layout = store.get("st_layout") || "one";        // one | cols | rows
+let hostOpen = false;
+const panes = [];
 
 function langName(code) {
   const b = BUILTIN.find((l) => l.code === code);
   if (b) return b.name;
   try { return new Intl.DisplayNames([code], {type: "language"}).of(code) || code.toUpperCase(); } catch (e) { return code.toUpperCase(); }
 }
+function allLangs() { return BUILTIN.concat(extra.map((c) => ({code: c, name: langName(c)}))); }
+
+// Join the newest lines onto everything so far (the same rule as on the host): the overlap is replaced, nothing is doubled.
+function merge(full, tail) {
+  if (!tail) return full || "";
+  if (!full) return tail;
+  if (full.endsWith(tail)) return full;
+  const st = Math.max(0, full.length - tail.length - 3000);
+  let k = tail.slice(0, Math.min(120, Math.max(8, Math.floor(tail.length / 3))));
+  let pos = full.indexOf(k, st);
+  if (pos >= 0) return full.slice(0, pos) + tail;
+  if (tail.length > 400) {
+    k = tail.slice(299, 419); pos = full.indexOf(k, st);
+    if (pos >= 0) return full.slice(0, pos) + tail.slice(299);
+  }
+  return full + "\n" + tail;
+}
+function esc(s) { return s.replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+function markup(s) { return esc(s).replace(/\[AI explanation:[^\]]*(?:\]|$)/g, (m) => `<span class="aix">${m}</span>`); }
+
+// ---- one reading pane (one language, its own scrolling) ----
+class Pane {
+  constructor(idx) {
+    this.idx = idx;
+    this.code = store.get("st_pane" + idx) || (idx === 0 ? "en" : "fr");
+    this.el = document.createElement("div"); this.el.className = "pane";
+    this.el.innerHTML = `<div class="langs"></div><div class="view" hidden></div><div class="note" hidden></div><button class="jump" hidden>Newest ↓</button>`;
+    this.langsEl = this.el.querySelector(".langs");
+    this.view = this.el.querySelector(".view");
+    this.noteEl = this.el.querySelector(".note");
+    this.jumpEl = this.el.querySelector(".jump");
+    this.view.addEventListener("scroll", () => { this.jumpEl.hidden = this.nearBottom(); }, {passive: true});
+    this.jumpEl.onclick = () => { this.view.scrollTop = this.view.scrollHeight; this.jumpEl.hidden = true; };
+    this.timer = null; this.busy = false; this.stopped = false;
+    this.choose(this.code);
+  }
+  drawTabs() {
+    this.langsEl.innerHTML = "";
+    for (const l of allLangs()) {
+      const b = document.createElement("button");
+      b.className = "tab" + (l.code === this.code ? " on" : "");
+      b.innerHTML = `<span class="dot${live.has(l.code) ? " live" : ""}"></span>`;
+      b.appendChild(document.createTextNode(l.name));
+      b.onclick = () => this.choose(l.code);
+      this.langsEl.appendChild(b);
+    }
+  }
+  choose(code) {
+    this.code = code; store.set("st_pane" + this.idx, code);
+    this.full = ""; this.ts = 0; this.shown = "";
+    this.view.innerHTML = ""; this.view.classList.toggle("rtl", RTL.has(code));
+    this.drawTabs();
+    this.note("Connecting…");
+    this.poll(true);
+  }
+  note(msg) { this.noteEl.textContent = msg; this.noteEl.hidden = false; this.view.hidden = true; this.jumpEl.hidden = true; }
+  nearBottom() { const v = this.view; return v.scrollHeight - v.scrollTop - v.clientHeight < 120; }
+  show(text) {
+    const v = this.view;
+    const stick = v.hidden || this.nearBottom();
+    const paras = text.replace(/\r/g, "").split("\n");
+    while (paras.length && !paras[paras.length - 1].trim()) paras.pop();
+    const old = v.children;
+    for (let i = 0; i < paras.length; i++) {
+      if (old[i]) { if (old[i].dataset.t !== paras[i]) { old[i].innerHTML = markup(paras[i]); old[i].dataset.t = paras[i]; } }
+      else { const p = document.createElement("p"); if (this.shown) p.className = "new"; p.innerHTML = markup(paras[i]); p.dataset.t = paras[i]; v.appendChild(p); }
+    }
+    while (v.children.length > paras.length) v.removeChild(v.lastChild);
+    this.shown = text;
+    this.noteEl.hidden = true; v.hidden = false;
+    if (stick) v.scrollTop = v.scrollHeight;
+    this.jumpEl.hidden = this.nearBottom();
+  }
+  stop() { this.stopped = true; clearTimeout(this.timer); }
+  async poll(now) {
+    clearTimeout(this.timer);
+    if (this.stopped || !token) return;
+    if (this.busy && !now) { this.timer = setTimeout(() => this.poll(), 300); return; }
+    this.busy = true;
+    const code = this.code;
+    try {
+      const r = await fetch(BASE + "/rest/v1/rpc/live_get", {method: "POST",
+        headers: {"apikey": KEY, "content-type": "application/json"},
+        body: JSON.stringify({p_token: token, p_code: code, p_after: this.ts})});
+      const d = await r.json();
+      if (code !== this.code || this.stopped) return;
+      if (d && d.ok === false && d.error === "signin") { showLogin("Please enter the password again."); return; }
+      if (d && d.ok) {
+        noteLangs(d.langs || []);
+        if (typeof d.full === "string" && d.full) this.full = d.full;
+        if (d.off) {
+          this.ts = 0;
+          if (this.full) { if (this.full !== this.shown) this.show(this.full); }
+          else this.note(code === "en"
+            ? "English isn't available right now."
+            : langName(code) + " isn't on any screen right now.\nIt appears here as soon as a screen in the room shows it.");
+        } else if (!d.same && typeof d.text === "string") {
+          this.ts = d.ts;
+          this.full = merge(this.full, d.text);
+          if (this.full !== this.shown) this.show(this.full);
+        }
+      }
+    } catch (e) {
+      if (!this.shown) this.note("Waiting for a connection…");
+    } finally {
+      this.busy = false;
+      if (code === this.code && !this.stopped) this.timer = setTimeout(() => this.poll(), document.hidden ? 3000 : 500);
+    }
+  }
+}
+function noteLangs(list) {
+  const langs = new Set(list);
+  const newExtra = [...langs].filter((c) => !BUILTIN.some((l) => l.code === c) && !extra.includes(c));
+  const changed = [...langs].sort().join() !== [...live].sort().join() || newExtra.length;
+  live = langs; extra = extra.concat(newExtra).sort();
+  if (changed) panes.forEach((p) => p.drawTabs());
+}
+
+// ---- layout ----
+function setLayout(l) {
+  layout = l; store.set("st_layout", l);
+  const want = l === "one" ? 1 : 2;
+  const box = $("panes");
+  while (panes.length > want) { const p = panes.pop(); p.stop(); p.el.remove(); }
+  while (panes.length < want) { const p = new Pane(panes.length); panes.push(p); box.appendChild(p.el); }
+  box.className = l === "rows" ? "rows" : "cols";
+  $("lay1").classList.toggle("on", l === "one");
+  $("lay2").classList.toggle("on", l === "cols");
+  $("lay3").classList.toggle("on", l === "rows");
+}
+function setFs(v) { fs = Math.max(16, Math.min(90, v)); store.set("st_fs", String(fs)); document.documentElement.style.setProperty("--fs", fs + "px"); }
+function toggleHost(open) {
+  hostOpen = open;
+  $("hostBtn").classList.toggle("on", open);
+  $("hostBtn").textContent = open ? "Back to translation" : "Host";
+  $("hostframe").hidden = !open; $("panes").hidden = open;
+  ["lay1", "lay2", "lay3", "smaller", "bigger"].forEach((id) => $(id).hidden = open);
+  if (open && !$("hostframe").src) $("hostframe").src = "host/";
+  history.replaceState(null, "", open ? "#host" : location.pathname);
+}
+$("lay1").onclick = () => setLayout("one");
+$("lay2").onclick = () => setLayout("cols");
+$("lay3").onclick = () => setLayout("rows");
+$("smaller").onclick = () => setFs(fs - 3);
+$("bigger").onclick = () => setFs(fs + 3);
+$("hostBtn").onclick = () => toggleHost(!hostOpen);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) panes.forEach((p) => p.poll(true)); });
 
 // ---- sign in ----
 function showLogin(msg) {
   token = ""; store.del("st_view");
-  ["bar", "view", "note", "jump", "hostframe"].forEach((id) => $(id).hidden = true);
+  panes.forEach((p) => p.stop());
+  ["top", "panes", "hostframe"].forEach((id) => $(id).hidden = true);
   $("login").hidden = false; $("loginErr").textContent = msg || "";
   setTimeout(() => $("pw").focus(), 50);
 }
@@ -116,120 +280,12 @@ $("loginForm").addEventListener("submit", async (e) => {
   } catch (err) { $("loginErr").textContent = "No connection. Check the Wi-Fi and try again."; }
 });
 
-// ---- tabs ----
-function drawTabs() {
-  const bar = $("bar");
-  const langs = BUILTIN.concat(extra.map((c) => ({code: c, name: langName(c)})));
-  bar.innerHTML = "";
-  for (const l of langs) {
-    const b = document.createElement("button");
-    b.className = "tab" + (l.code === current ? " on" : "");
-    b.innerHTML = `<span class="dot${live.has(l.code) ? " live" : ""}"></span>`;
-    b.appendChild(document.createTextNode(l.name));
-    b.onclick = () => choose(l.code);
-    bar.appendChild(b);
-  }
-  const size = document.createElement("div");
-  size.className = "size";
-  size.innerHTML = `<button aria-label="Smaller text">A−</button><button aria-label="Bigger text">A+</button>`;
-  size.children[0].onclick = () => setFs(fs - 3);
-  size.children[1].onclick = () => setFs(fs + 3);
-  if (current !== "host") bar.appendChild(size);
-  const h = document.createElement("button");
-  h.className = "tab host" + (current === "host" ? " on" : "");
-  h.textContent = "Host";
-  h.onclick = () => choose("host");
-  bar.appendChild(h);
-}
-function setFs(v) { fs = Math.max(16, Math.min(90, v)); store.set("st_fs", String(fs)); document.documentElement.style.setProperty("--fs", fs + "px"); }
-
-function choose(code) {
-  current = code; store.set("st_tab", code);
-  history.replaceState(null, "", "#" + code);
-  lastTs = 0; lastText = "";
-  drawTabs();
-  const host = code === "host";
-  $("hostframe").hidden = !host;
-  if (host) {
-    $("view").hidden = $("note").hidden = $("jump").hidden = true;
-    if (!$("hostframe").src) $("hostframe").src = "host/";
-    return;
-  }
-  $("view").innerHTML = ""; $("view").hidden = true;
-  $("view").classList.toggle("rtl", RTL.has(code));
-  note("Connecting…");
-  poll(true);
-}
-function note(msg) { $("note").textContent = msg; $("note").hidden = false; $("view").hidden = true; $("jump").hidden = true; }
-
-// ---- reading ----
-function esc(s) { return s.replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
-function markup(s) { return esc(s).replace(/\[AI explanation:[^\]]*(?:\]|$)/g, (m) => `<span class="aix">${m}</span>`); }
-function nearBottom() { const v = $("view"); return v.scrollHeight - v.scrollTop - v.clientHeight < 120; }
-function show(text) {
-  const v = $("view");
-  const stick = v.hidden || nearBottom();
-  const paras = text.replace(/\r/g, "").split("\n");
-  while (paras.length && !paras[paras.length - 1].trim()) paras.pop();
-  const old = v.children;
-  // keep what is already there; only changed or new lines are redrawn (no flicker)
-  for (let i = 0; i < paras.length; i++) {
-    const html = markup(paras[i]);
-    if (old[i]) { if (old[i].dataset.t !== paras[i]) { old[i].innerHTML = html; old[i].dataset.t = paras[i]; } }
-    else { const p = document.createElement("p"); p.className = "new"; p.innerHTML = html; p.dataset.t = paras[i]; v.appendChild(p); }
-  }
-  while (v.children.length > paras.length) v.removeChild(v.lastChild);
-  $("note").hidden = true; v.hidden = false;
-  if (stick) v.scrollTop = v.scrollHeight;
-  $("jump").hidden = nearBottom();
-}
-$("view").addEventListener("scroll", () => { $("jump").hidden = nearBottom(); }, {passive: true});
-$("jump").onclick = () => { const v = $("view"); v.scrollTop = v.scrollHeight; $("jump").hidden = true; };
-
-async function poll(now) {
-  clearTimeout(timer);
-  if (!token || current === "host") return;
-  if (busy && !now) { timer = setTimeout(poll, 300); return; }
-  busy = true;
-  const code = current;
-  try {
-    const r = await fetch(BASE + "/rest/v1/rpc/live_get", {method: "POST",
-      headers: {"apikey": KEY, "content-type": "application/json"},
-      body: JSON.stringify({p_token: token, p_code: code, p_after: lastTs})});
-    const d = await r.json();
-    if (code !== current) return;
-    if (d && d.ok === false && d.error === "signin") { showLogin("Please enter the password again."); return; }
-    if (d && d.ok) {
-      const langs = new Set(d.langs || []);
-      const newExtra = [...langs].filter((c) => !BUILTIN.some((l) => l.code === c)).sort();
-      const changed = [...langs].join() !== [...live].join() || newExtra.join() !== extra.join();
-      live = langs;
-      extra = [...new Set(extra.concat(newExtra))];
-      if (changed) drawTabs();
-      if (d.off) {
-        lastTs = 0;
-        note(code === "en"
-          ? "English isn't available right now."
-          : langName(code) + " isn't on any screen right now.\nIt appears here as soon as a screen in the room shows it.");
-      } else if (!d.same && typeof d.text === "string") {
-        lastTs = d.ts; if (d.text !== lastText) { lastText = d.text; show(d.text); }
-      }
-    }
-  } catch (e) {
-    if (!lastText) note("Waiting for a connection…");
-  } finally {
-    busy = false;
-    if (code === current) timer = setTimeout(poll, document.hidden ? 3000 : 500);
-  }
-}
-document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(true); });
-
 function start() {
-  $("login").hidden = true; $("bar").hidden = false;
+  $("login").hidden = true; $("top").hidden = false; $("panes").hidden = false;
   setFs(fs);
-  if (current !== "host" && !BUILTIN.some((l) => l.code === current) && !/^[a-z]{2,8}$/.test(current)) current = "en";
-  if (current !== "host" && !BUILTIN.some((l) => l.code === current)) extra = [current];
-  choose(current);
+  panes.splice(0).forEach((p) => { p.stop(); p.el.remove(); });
+  setLayout(layout);
+  toggleHost(location.hash === "#host");
 }
 if (token) start(); else showLogin("");
 </script>
