@@ -232,6 +232,8 @@ function noteLangs(list) {
 // ---- layout ----
 function setLayout(l) {
   layout = l; store.set("st_layout", l);
+  const keep = panes.filter((p) => p.view && !p.view.hidden && p.nearBottom());   // stay on the newest line
+  setTimeout(() => keep.forEach((p) => { if (p.view) { p.view.scrollTop = p.view.scrollHeight; if (p.jumpEl) p.jumpEl.hidden = true; } }), 60);
   const want = l === "one" ? 1 : 2;
   const box = $("panes");
   while (panes.length > want) { const p = panes.pop(); p.stop(); p.el.remove(); }
