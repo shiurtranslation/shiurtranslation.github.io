@@ -523,7 +523,7 @@ $("ryBtn").onclick = async () => {
   const r = ryPane(); if (!r || !r.x.online) return qmsg("HKD044 isn't connected right now.", "bad");
   if (!r.mine.length) return qmsg("HKD044 has no screen open. Use Quick start first.", "bad");
   const pane = r.yi || r.es || r.mine[0], back = !!r.yi;
-  const j = await api({action: "display", target: r.x.id, wid: pane.wid, patch: {_do: "lang:" + (back ? "es" : "yi")}}).catch(() => ({ok: false}));
+  const j = await api({action: "display", target: r.x.id, wid: pane.wid, patch: {_do: "lang:" + (back ? "es" : "yi~look")}}).catch(() => ({ok: false}));
   qmsg(j.ok ? (back ? "HKD044 is going back to Spanish." : "HKD044 is switching to Yiddish. HKD040 is not touched.") : "Not sent: " + (j.error || "couldn't reach the host"), j.ok ? "ok" : "bad");
 };
 function bmsg(t) { $("bulkMsg").textContent = t; }
