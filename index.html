@@ -241,7 +241,12 @@ function setLayout(l) {
   $("lay2").classList.toggle("on", l === "cols");
   $("lay3").classList.toggle("on", l === "rows");
 }
-function setFs(v) { fs = Math.max(16, Math.min(90, v)); store.set("st_fs", String(fs)); document.documentElement.style.setProperty("--fs", fs + "px"); }
+function setFs(v) {
+  // a pane that was showing the newest line keeps showing it after the text size changes
+  const keep = panes.filter((p) => p.view && !p.view.hidden && p.nearBottom());
+  fs = Math.max(16, Math.min(90, v)); store.set("st_fs", String(fs)); document.documentElement.style.setProperty("--fs", fs + "px");
+  requestAnimationFrame(() => keep.forEach((p) => { p.view.scrollTop = p.view.scrollHeight; if (p.jumpEl) p.jumpEl.hidden = true; }));
+}
 function toggleHost(open) {
   hostOpen = open;
   $("hostBtn").classList.toggle("on", open);
