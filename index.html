@@ -142,8 +142,16 @@ class Pane {
     this.view = this.el.querySelector(".view");
     this.noteEl = this.el.querySelector(".note");
     this.jumpEl = this.el.querySelector(".jump");
-    this.view.addEventListener("scroll", () => { this.jumpEl.hidden = this.nearBottom(); }, {passive: true});
-    this.jumpEl.onclick = () => { this.view.scrollTop = this.view.scrollHeight; this.jumpEl.hidden = true; };
+    // Follow the newest line, unless the reader scrolls up; scrolling back down to the end follows again.
+    this.follow = true; this.autoAt = 0;
+    const userMoved = () => { this.autoAt = 0; };   // a finger or wheel: what follows is the reader's own scrolling
+    for (const ev of ["wheel", "touchstart", "mousedown", "keydown"]) this.view.addEventListener(ev, userMoved, {passive: true});
+    this.view.addEventListener("scroll", () => {
+      if (Date.now() - this.autoAt < 800) return;          // our own (smooth) scrolling to the newest line
+      this.follow = this.nearBottom();
+      this.jumpEl.hidden = this.follow;
+    }, {passive: true});
+    this.jumpEl.onclick = () => { this.follow = true; this.toEnd(true); };
     this.timer = null; this.busy = false; this.stopped = false;
     this.choose(this.code);
   }
@@ -158,8 +166,13 @@ class Pane {
       this.langsEl.appendChild(b);
     }
   }
+  toEnd(smooth) {
+    const v = this.view;
+    this.autoAt = Date.now(); this.jumpEl.hidden = true;
+    v.scrollTo({top: v.scrollHeight, behavior: smooth ? "smooth" : "auto"});
+  }
   choose(code) {
-    this.code = code; store.set("st_pane" + this.idx, code);
+    this.code = code; store.set("st_pane" + this.idx, code); this.follow = true;
     this.full = ""; this.ts = 0; this.shown = "";
     this.view.innerHTML = ""; this.view.classList.toggle("rtl", RTL.has(code));
     this.drawTabs();
@@ -167,10 +180,10 @@ class Pane {
     this.poll(true);
   }
   note(msg) { this.noteEl.textContent = msg; this.noteEl.hidden = false; this.view.hidden = true; this.jumpEl.hidden = true; }
-  nearBottom() { const v = this.view; return v.scrollHeight - v.scrollTop - v.clientHeight < 120; }
+  nearBottom() { const v = this.view; return v.scrollHeight - v.scrollTop - v.clientHeight < 60; }
   show(text) {
     const v = this.view;
-    const stick = v.hidden || this.nearBottom();
+    const first = v.hidden, stick = first || this.follow;
     const paras = text.replace(/\r/g, "").split("\n");
     while (paras.length && !paras[paras.length - 1].trim()) paras.pop();
     const old = v.children;
@@ -181,8 +194,7 @@ class Pane {
     while (v.children.length > paras.length) v.removeChild(v.lastChild);
     this.shown = text;
     this.noteEl.hidden = true; v.hidden = false;
-    if (stick) v.scrollTop = v.scrollHeight;
-    this.jumpEl.hidden = this.nearBottom();
+    if (stick) this.toEnd(!first); else this.jumpEl.hidden = false;
   }
   stop() { this.stopped = true; clearTimeout(this.timer); }
   async poll(now) {
@@ -232,8 +244,8 @@ function noteLangs(list) {
 // ---- layout ----
 function setLayout(l) {
   layout = l; store.set("st_layout", l);
-  const keep = panes.filter((p) => p.view && !p.view.hidden && p.nearBottom());   // stay on the newest line
-  setTimeout(() => keep.forEach((p) => { if (p.view) { p.view.scrollTop = p.view.scrollHeight; if (p.jumpEl) p.jumpEl.hidden = true; } }), 60);
+  const keep = panes.filter((p) => p.view && !p.view.hidden && p.follow);   // stay on the newest line
+  setTimeout(() => keep.forEach((p) => p.toEnd(false)), 60);
   const want = l === "one" ? 1 : 2;
   const box = $("panes");
   while (panes.length > want) { const p = panes.pop(); p.stop(); p.el.remove(); }
@@ -245,9 +257,9 @@ function setLayout(l) {
 }
 function setFs(v) {
   // a pane that was showing the newest line keeps showing it after the text size changes
-  const keep = panes.filter((p) => p.view && !p.view.hidden && p.nearBottom());
+  const keep = panes.filter((p) => p.view && !p.view.hidden && p.follow);
   fs = Math.max(16, Math.min(90, v)); store.set("st_fs", String(fs)); document.documentElement.style.setProperty("--fs", fs + "px");
-  requestAnimationFrame(() => keep.forEach((p) => { p.view.scrollTop = p.view.scrollHeight; if (p.jumpEl) p.jumpEl.hidden = true; }));
+  requestAnimationFrame(() => keep.forEach((p) => p.toEnd(false)));
 }
 function toggleHost(open) {
   hostOpen = open;
@@ -264,6 +276,7 @@ $("lay3").onclick = () => setLayout("rows");
 $("smaller").onclick = () => setFs(fs - 3);
 $("bigger").onclick = () => setFs(fs + 3);
 $("hostBtn").onclick = () => toggleHost(!hostOpen);
+window.addEventListener("resize", () => panes.forEach((p) => { if (p.follow && p.view && !p.view.hidden) p.toEnd(false); }));   // tablet turned
 document.addEventListener("visibilitychange", () => { if (!document.hidden) panes.forEach((p) => p.poll(true)); });
 
 // ---- sign in ----
