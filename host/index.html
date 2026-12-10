@@ -173,8 +173,6 @@
     <div id="pStations" class="hide">
       <div class="bulk"><button id="updAll">Update all stations now</button></div>
       <div id="bulkMsg" class="small muted" style="margin:-4px 2px 10px"></div>
-      <div class="bulk" style="align-items:center"><b class="small" style="flex:none">Transcription computer</b><select id="asrPick" style="flex:1 1 160px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:inherit;font-weight:600;padding:0 10px"></select></div>
-      <div id="asrMsg" class="small muted" style="margin:-4px 2px 12px">Listens to every shiur by itself, then the AI checks it and a training pack is kept. Choose the typist's computer.</div>
       <div id="pcs"></div>
     </div>
     <p class="small muted" style="margin-top:18px">Updates every 3 seconds. Changes reach a screen within a few seconds.</p>
@@ -560,28 +558,12 @@ async function refresh() {
       // not offered once the same language(s) are on a screen of that computer again
       const mine = D.screens.filter(z => z.station_id === r.station_id).map(z => z.code);
       return !String(r.settings._codes || r.code).split(",").every(c => mine.includes(c));
-    }); D.labels = j.labels || {}; D.last = j.last_typist; D.ended = j.ended; D.newest = j.newest || ""; D.asr = j.asr_station || ""; asrDraw(); lastOk = Date.now(); dropOvr(); lightCheck(); }
+    }); D.labels = j.labels || {}; D.last = j.last_typist; D.ended = j.ended; D.newest = j.newest || ""; lastOk = Date.now(); dropOvr(); lightCheck(); }
   } catch (e) {}
   busy = false;
   if (editing) drawEdit(false); else if (!labEdit) render();
 }
 // the computer that runs the transcription by itself (Stations)
-function asrDraw() {
-  const sel = $("asrPick");
-  if (!sel || document.activeElement === sel) return;
-  const list = D.stations.slice().sort(byName);
-  const want = [["", "None (start it by hand)"]].concat(list.map(x => [x.id, (x.name || x.id) + (x.online ? "" : " (off)")]));
-  const sig = want.map(w => w.join("=")).join("|") + "#" + D.asr;
-  if (sel.dataset.sig === sig) return;
-  sel.innerHTML = want.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
-  sel.value = D.asr; sel.dataset.sig = sig;
-}
-$("asrPick").onchange = async () => {
-  const r = await api({action: "asr_station", target: $("asrPick").value}).catch(() => ({}));
-  if (r.ok) D.asr = r.asr_station;
-  $("asrMsg").textContent = r.ok ? ($("asrPick").value ? "Saved. That computer starts and stops the transcription with the shiur." : "Saved. No computer transcribes by itself.") : "Couldn't save. Try again.";
-  $("asrPick").dataset.sig = "";
-};
 function start() { $("login").classList.add("hide"); $("app").classList.remove("hide"); refresh(); }
 setInterval(refresh, 3000);
 document.addEventListener("change", e => { const t = e.target; if (t && t.tagName === "SELECT") setTimeout(() => { try { t.blur(); } catch (x) {} }, 80); });
