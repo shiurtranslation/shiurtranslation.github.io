@@ -165,7 +165,7 @@
     <div id="status"></div>
     <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button></div>
     <div id="pSettings">
-      <div class="qbar"><button class="primary" id="qsBtn">&#9654; Quick start shiur</button><button id="ryBtn">Show RY Yiddish screen</button><button id="stopAllBtn">Stop all translation screens</button><div id="qmsg"></div></div>
+      <div class="qbar"><button class="primary" id="qsBtn">&#9654; Quick start shiur</button><button id="ryBtn">Show RY Yiddish screen</button><button id="stopAllBtn">Stop all translations</button><div id="qmsg"></div></div>
       <div id="hint"></div>
       <div class="cards" id="cards"></div>
       <div id="closedBox"></div>
@@ -311,7 +311,7 @@ function render() {
   $("hint").innerHTML = cs.length && !chosen.length ? `<div class="hint">&#128070; Tap a screen to edit its settings<small>Tap more than one to change them together.</small></div>` : "";
   $("cards").innerHTML = cs.length ? cs.map(c => { const on = c.panes.some(p => isSel(c.station, p.wid)); return `<div class="card${on ? " sel" : ""}" data-card="${esc(c.key)}" role="button">${picHTML(c)}
       <div class="cap"><span class="dot ok"></span><b>${esc(stName(c.station))}</b><span class="muted">${c.panes.map(p => esc(p.name || langName(p.code))).join(" + ")}</span>${on ? '<span class="chosen">&#10003; chosen</span>' : ""}${stLabel(c.station) ? `<span class="capd">${esc(stLabel(c.station))}</span>` : ""}</div></div>`; }).join("")
-    : '<div class="note muted">No screen is open on any computer right now.</div>';
+    : '<div class="note muted">No translation is open on any computer right now.</div>';
   $("selBar").classList.toggle("hide", !chosen.length || sub !== "settings"); document.body.classList.toggle("hasSel", !!chosen.length && sub === "settings"); if (typeof ryDraw === "function") ryDraw();
   $("selTxt").innerHTML = chosen.map(selLine).join("; ");
   const when2 = t => new Date(t * 1000).toLocaleTimeString(undefined, {hour: "2-digit", minute: "2-digit"});
@@ -336,11 +336,11 @@ function render() {
     const real = (x.issues || []).filter(i => !WAIT.test(i));
     const lastTag = lt && lt.id === x.id && !x.typist_active ? ` · last typist ${esc(when(lt.at))}` : "";
     return `<div class="pc"><div class="top"><span class="dot ${x.online ? (real.length ? "warn" : "ok") : ""}"></span><span class="nm">${esc(x.name)}</span>
-        ${shows.length ? '<span class="arr">&rarr;</span>' + shows.join("") : `<span class="muted small">${x.online ? "no screens open" : "offline"}</span>`}</div>
+        ${shows.length ? '<span class="arr">&rarr;</span>' + shows.join("") : `<span class="muted small">${x.online ? "no translations open" : "offline"}</span>`}</div>
       <div class="sub">Version ${esc(x.version || "?")}${old ? ` <span class="chip old">${remote ? "update pending" : "needs Update now on the PC"}</span>` : ""}${lastTag}${x.online ? "" : " · seen " + esc(ago(x.last_seen))}</div>
       ${descRow(x)}
       ${x.online && real.length ? `<div class="iss">${esc(real[0])}</div>` : ""}
-      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a screen on this computer"><option value="">Start screen&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
+      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a translation on this computer"><option value="">Start translation&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
   }).join("") || '<div class="note muted">No computers yet.</div>';
 }
 function descRow(x) {
@@ -509,19 +509,19 @@ $("qsBtn").onclick = async () => {
 };
 $("stopAllBtn").onclick = async () => {
   const b = $("stopAllBtn");
-  if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to stop them all"; setTimeout(() => { b.classList.remove("armed"); b.textContent = "Stop all translation screens"; }, 4000); return; }
-  b.classList.remove("armed"); b.textContent = "Stop all translation screens";
-  const ids = [...new Set(D.screens.map(z => z.station_id))]; if (!ids.length) return qmsg("No translation screens are open.", "bad");
+  if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to stop them all"; setTimeout(() => { b.classList.remove("armed"); b.textContent = "Stop all translations"; }, 4000); return; }
+  b.classList.remove("armed"); b.textContent = "Stop all translations";
+  const ids = [...new Set(D.screens.map(z => z.station_id))]; if (!ids.length) return qmsg("No translations are open.", "bad");
   let ok = 0;
   for (const id of ids) { const r = await api({action: "display", target: id, wid: 0, patch: {_stop: true}}).catch(() => ({ok: false})); if (r.ok) ok++; }
-  qmsg(ok ? "Stopping the screens on " + ok + " computer" + (ok > 1 ? "s" : "") + "…" : "Not sent.", ok ? "ok" : "bad");
+  qmsg(ok ? "Stopping the translations on " + ok + " computer" + (ok > 1 ? "s" : "") + "…" : "Not sent.", ok ? "ok" : "bad");
 };
 // The RY screen is "on" when HKD044's screen shows Yiddish. Read from what is really on the screen, so the PC and the phone always agree.
 const ryPane = () => { const x = pcByNum("044"); if (!x) return null; const mine = D.screens.filter(z => z.station_id === x.id).sort((a, b) => a.wid - b.wid); return mine.length ? {x, mine, yi: mine.find(z => z.code === "yi"), es: mine.find(z => z.code === "es")} : {x, mine}; }
 function ryDraw() { const r = ryPane(), on = !!(r && r.yi); const b = $("ryBtn"); b.classList.toggle("on", on); b.textContent = on ? "RY screen is on: tap to go back to Spanish" : "Show RY Yiddish screen"; }
 $("ryBtn").onclick = async () => {
   const r = ryPane(); if (!r || !r.x.online) return qmsg("HKD044 isn't connected right now.", "bad");
-  if (!r.mine.length) return qmsg("HKD044 has no screen open. Use Quick start first.", "bad");
+  if (!r.mine.length) return qmsg("HKD044 has no translation open. Use Quick start first.", "bad");
   const pane = r.yi || r.es || r.mine[0], back = !!r.yi;
   const j = await api({action: "display", target: r.x.id, wid: pane.wid, patch: {_do: "lang:" + (back ? "es" : "yi~look")}}).catch(() => ({ok: false}));
   qmsg(j.ok ? (back ? "HKD044 is going back to Spanish." : "HKD044 is switching to Yiddish. HKD040 is not touched.") : "Not sent: " + (j.error || "couldn't reach the host"), j.ok ? "ok" : "bad");
