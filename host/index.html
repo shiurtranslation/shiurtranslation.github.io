@@ -297,6 +297,9 @@ function picHTML(c) {
   }).join("")}</div>`;
 }
 
+// a computer that was just told to quit: its button says so until it is off the list
+const QUIT = {}, quitting = id => Date.now() - (QUIT[id] || 0) < 45000;
+
 // ---------- the main list
 function render() {
   { const a = document.activeElement; if (a && a.tagName === "SELECT") { window.__renderLater = true; return; } }
@@ -343,7 +346,7 @@ function render() {
       <div class="sub">Version ${esc(x.version || "?")}${old ? ` <span class="chip old">${remote ? "update pending" : "needs Update now on the PC"}</span>` : ""}${lastTag}${x.online ? "" : " · seen " + esc(ago(x.last_seen))}</div>
       ${descRow(x)}
       ${x.online && real.length ? `<div class="iss">${esc(real[0])}</div>` : ""}
-      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a translation on this computer"><option value="">Start translation&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}${verCmp(x.version || "0", "3.54") >= 0 ? `<button class="quit" data-quit="${esc(x.id)}" data-name="${esc(x.name)}" data-typ="${x.typist_active ? 1 : ""}">Quit app</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
+      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a translation on this computer"><option value="">Start translation&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}${verCmp(x.version || "0", "3.54") >= 0 ? `<button class="quit" data-quit="${esc(x.id)}" data-name="${esc(x.name)}" data-typ="${x.typist_active ? 1 : ""}"${quitting(x.id) ? " disabled" : ""}>${quitting(x.id) ? "Quitting…" : "Quit app"}</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
   }).join("") || '<div class="note muted">No computers yet.</div>';
 }
 function descRow(x) {
@@ -384,7 +387,8 @@ document.addEventListener("click", async e => {
     q.disabled = true; q.textContent = "Quitting…";
     const r = await api({action: "quit", target: q.dataset.quit}, API.replace(/shiur-web$/, "shiur-quit")).catch(() => ({ok: false}));
     toast(r.ok ? q.dataset.name + " is closing the app. To use it again, open Shiur Translate on that computer." : "Not done: " + (r.error || "couldn't reach the host"));
-    setTimeout(() => { q.classList.remove("armed"); q.disabled = false; q.textContent = "Quit app"; refresh(); }, r.ok ? 15000 : 1500);
+    if (r.ok) QUIT[q.dataset.quit] = Date.now(); else { q.disabled = false; q.textContent = "Quit app"; }
+    q.classList.remove("armed"); refresh();
     return;
   }
   const b = e.target.closest("[data-restart],[data-remove]"); if (!b) return;
@@ -516,7 +520,7 @@ function qsArm(id, label, list) {
     const done = [], missing = [];
     for (const q of list) {
       const x = pcByNum(q.pc);
-      if (!x || !x.online) { missing.push("HKD" + q.pc + (x ? " is offline" : " hasn't joined")); continue; }
+      if (!x || !x.online) { missing.push("HKD" + q.pc + (x ? " is offline" : " isn't open")); continue; }
       const patch = {_setup: q.codes.join(",")}; if (q.layout) patch._layout = q.layout;
       const r = await api({action: "display", target: x.id, wid: 0, patch}).catch(() => ({ok: false}));
       if (r.ok) done.push("HKD" + q.pc + " " + q.codes.map(langName).join(" + ")); else missing.push("HKD" + q.pc + ": " + (r.error || "not sent"));
