@@ -44,11 +44,13 @@
   .pc .arr { color:var(--muted); }
   .pc .sub { margin-top:4px; font-size:13px; color:var(--muted); }
   .pc .iss { margin-top:4px; font-size:13px; color:var(--bad); }
-  .pc .acts { display:flex; gap:8px; margin-top:10px; }
+  .pc .acts { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
   .pc .acts button { height:44px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:600; }
   .pc .acts select.startscr { height:44px; padding:0 12px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); color:inherit; font-weight:600; }
   .pc .acts select.startscr, .pc .acts button.upd { background:linear-gradient(135deg,#5b8cff,#9b6bff); border:0; color:#fff; box-shadow:0 4px 14px rgba(91,140,255,.35); }
   .pc .acts select.startscr option { color:#111; background:#fff; }
+  .pc .acts button.quit { background:rgba(255,77,94,.16); border-color:rgba(255,107,125,.6); color:#ff9aa8; }
+  .pc .acts button.quit.armed { background:#d8344a; border-color:#d8344a; color:#fff; }
   .pc .acts button.armed { background:#c2416f; border-color:#e2556b; }
   /* screens */
   .cards { display:grid; grid-template-columns:1fr; gap:12px; }
@@ -219,8 +221,8 @@ const selp = new Set();
 const sk = (st, wid) => st + "|" + wid, isSel = (st, wid) => selp.has(sk(st, wid));
 
 function toast(t, ms) { const e = $("toast"); e.textContent = t; e.classList.remove("hide"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.add("hide"), ms || 3500); }
-async function api(body) {
-  const r = await fetch(API, {method: "POST", headers: {"content-type": "application/json", "x-web-token": TOKEN}, body: JSON.stringify(body)});
+async function api(body, url) {
+  const r = await fetch(url || API, {method: "POST", headers: {"content-type": "application/json", "x-web-token": TOKEN}, body: JSON.stringify(body)});
   const j = await r.json().catch(() => ({ok: false}));
   if (r.status === 401 && body.action !== "login") { signOut(); throw new Error("signin"); }
   return j;
@@ -297,7 +299,8 @@ function picHTML(c) {
 
 // ---------- the main list
 function render() {
-  { const a = document.activeElement; if (a && a.tagName === "SELECT") { window.__renderLater = true; return; } }   // never rebuild the page while a drop-down is open
+  { const a = document.activeElement; if (a && a.tagName === "SELECT") { window.__renderLater = true; return; } }
+  if (document.querySelector("#pcs button.armed")) return;   // waiting for the second tap: don't rebuild the buttons now   // never rebuild the page while a drop-down is open
   $("live").classList.toggle("on", Date.now() - lastOk < 8000);
   const typ = D.stations.find(x => x.typist_active), e = D.ended, lt = D.last;
   const when = t => new Date(t).toLocaleString(undefined, {weekday: "short", hour: "2-digit", minute: "2-digit"});
@@ -340,7 +343,7 @@ function render() {
       <div class="sub">Version ${esc(x.version || "?")}${old ? ` <span class="chip old">${remote ? "update pending" : "needs Update now on the PC"}</span>` : ""}${lastTag}${x.online ? "" : " · seen " + esc(ago(x.last_seen))}</div>
       ${descRow(x)}
       ${x.online && real.length ? `<div class="iss">${esc(real[0])}</div>` : ""}
-      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a translation on this computer"><option value="">Start translation&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
+      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a translation on this computer"><option value="">Start translation&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}${verCmp(x.version || "0", "3.54") >= 0 ? `<button class="quit" data-quit="${esc(x.id)}" data-name="${esc(x.name)}" data-typ="${x.typist_active ? 1 : ""}">Quit app</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
   }).join("") || '<div class="note muted">No computers yet.</div>';
 }
 function descRow(x) {
@@ -375,9 +378,18 @@ document.addEventListener("click", async e => {
     if (r.ok) D.closed = D.closed.filter(z => !(z.station_id === station && String(z.wid) === wid));
     render(); return;
   }
+  const q = e.target.closest("[data-quit]");
+  if (q) {
+    if (!q.classList.contains("armed")) { q.classList.add("armed"); q.textContent = q.dataset.typ ? "This stops the typist. Tap again" : "Tap again to quit"; setTimeout(() => { if (q.disabled) return; q.classList.remove("armed"); q.textContent = "Quit app"; }, 4000); return; }
+    q.disabled = true; q.textContent = "Quitting…";
+    const r = await api({action: "quit", target: q.dataset.quit}, API.replace(/shiur-web$/, "shiur-quit")).catch(() => ({ok: false}));
+    toast(r.ok ? q.dataset.name + " is closing the app. To use it again, open Shiur Translate on that computer." : "Not done: " + (r.error || "couldn't reach the host"));
+    setTimeout(() => { q.classList.remove("armed"); q.disabled = false; q.textContent = "Quit app"; refresh(); }, r.ok ? 15000 : 1500);
+    return;
+  }
   const b = e.target.closest("[data-restart],[data-remove]"); if (!b) return;
   if (!b.classList.contains("armed")) { b.classList.add("armed"); const t0 = b.textContent; b.textContent = "Tap again to confirm"; setTimeout(() => { b.classList.remove("armed"); b.textContent = t0; }, 4000); return; }
-  b.disabled = true;
+  b.disabled = true; b.classList.remove("armed");
   const r = await api(b.dataset.restart ? {action: "restart", target: b.dataset.restart} : {action: "remove", target: b.dataset.remove}).catch(() => ({ok: false}));
   toast(r.ok ? (b.dataset.restart ? "Restart sent. It happens within a few seconds." : "Taken off the list.") : "Not done: " + (r.error || "couldn't reach the host"));
   refresh();
