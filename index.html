@@ -55,7 +55,15 @@
   .jump { position: absolute; right: 16px; bottom: 18px; font: 600 16px "Segoe UI", system-ui, sans-serif; padding: 11px 16px; border-radius: 24px; border: 0; color: #fff; background: linear-gradient(135deg, #5b8cff, #9b6bff); box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }
   #hostframe { flex: 1; border: 0; width: 100%; background: #0f1426; }
   /* small screens (phones): every tab and button stays in view, nothing to slide sideways */
-  .langs { flex-wrap: wrap; overflow-x: visible; }
+  /* the languages always stay on one line: fitLangs() makes them smaller, and only as a last resort shows just a letter */
+  .langs { overflow: hidden; gap: .35em; font-size: 16px; }
+  .langs .tab { font-size: 1em; padding: 0 .8em; gap: .5em; min-height: 38px; }
+  .langs .tab .dot { width: .5em; height: .5em; flex: none; }
+  .langs.tight { padding-left: 4px; padding-right: 4px; gap: .15em; }
+  .langs.tight .tab { padding: 0 .4em; gap: .3em; }
+  .langs.letters { padding-left: 3px; padding-right: 3px; gap: 2px; }
+  .langs.letters .tab { flex: 1 1 0; min-width: 0; padding: 0; justify-content: center; position: relative; font-weight: 700; }
+  .langs.letters .tab .dot { position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; }
   @media (max-width: 700px) {
     #top { flex-wrap: wrap; gap: 5px; padding: 6px 8px; }
     #title { display: none; }
@@ -63,12 +71,10 @@
     .tbtn { height: 38px; padding: 0 10px; font-size: 15px; }
     .tbtn svg { width: 20px; height: 20px; }
     #hostBtn { margin-left: auto; }
-    .langs { gap: 4px; padding: 6px 8px; }
-    .tab { font-size: 15px; padding: 6px 10px; gap: 6px; }
+    .langs { padding-top: 6px; padding-bottom: 6px; }
     .view { padding: 16px 14px 35vh; }
   }
   @media (max-width: 380px) {
-    .tab { font-size: 14px; padding: 5px 8px; }
     .tbtn { padding: 0 8px; }
   }
 </style>
@@ -128,6 +134,29 @@ function langName(code) {
   if (b) return b.name;
   try { return new Intl.DisplayNames([code], {type: "language"}).of(code) || code.toUpperCase(); } catch (e) { return code.toUpperCase(); }
 }
+// The one letter for a language when there is no room for names (the same letters as on the taskbar).
+const LETTER = {en: "E", fr: "F", es: "S", he: "ה", yi: "י"};
+function langLetter(code) {
+  if (LETTER[code]) return LETTER[code];
+  let n = code; try { n = new Intl.DisplayNames(["en"], {type: "language"}).of(code) || code; } catch (e) {}
+  const one = n.slice(0, 1).toUpperCase();
+  const taken = Object.values(LETTER).includes(one) || extra.some((c) => c !== code && langNameEn(c).slice(0, 1).toUpperCase() === one);
+  return taken ? n.slice(0, 1).toUpperCase() + n.slice(1, 2) : one;
+}
+function langNameEn(code) { try { return new Intl.DisplayNames(["en"], {type: "language"}).of(code) || code; } catch (e) { return code; } }
+// One line of languages at any width: full size, then smaller, then closer together, then just letters.
+function fitLangs(el) {
+  const room = el.clientWidth; if (!room) return;
+  const fits = () => el.scrollWidth <= el.clientWidth;
+  const names = (on) => { for (const b of el.children) b.lastChild.textContent = on ? b.dataset.name : b.dataset.letter; };
+  const tryFrom = (big, small) => { for (let s = big; s >= small; s -= .5) { el.style.fontSize = s + "px"; if (fits()) return true; } return false; };
+  names(true); el.classList.remove("tight", "letters");
+  if (tryFrom(16, 13)) return;
+  el.classList.add("tight");
+  if (tryFrom(15, 11)) return;
+  el.classList.remove("tight"); el.classList.add("letters"); names(false);
+  tryFrom(16, 9);
+}
 function allLangs() { return BUILTIN.concat(extra.map((c) => ({code: c, name: langName(c)}))); }
 
 // Join the newest lines onto everything so far (the same rule as on the host): the overlap is replaced, nothing is doubled.
@@ -169,6 +198,8 @@ class Pane {
       this.jumpEl.hidden = this.follow;
     }, {passive: true});
     this.jumpEl.onclick = () => { this.follow = true; this.toEnd(true); };
+    this.langsW = 0;
+    new ResizeObserver(() => { const w = this.langsEl.clientWidth; if (w && w !== this.langsW) { this.langsW = w; fitLangs(this.langsEl); } }).observe(this.langsEl);
     this.timer = null; this.busy = false; this.stopped = false;
     this.choose(this.code);
   }
@@ -179,9 +210,11 @@ class Pane {
       b.className = "tab" + (l.code === this.code ? " on" : "");
       b.innerHTML = `<span class="dot${live.has(l.code) ? " live" : ""}"></span>`;
       b.appendChild(document.createTextNode(l.name));
+      b.dataset.name = l.name; b.dataset.letter = langLetter(l.code); b.title = l.name; b.setAttribute("aria-label", l.name);
       b.onclick = () => this.choose(l.code);
       this.langsEl.appendChild(b);
     }
+    fitLangs(this.langsEl);
   }
   toEnd(smooth) {
     const v = this.view;
