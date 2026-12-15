@@ -165,7 +165,7 @@
     <div id="status"></div>
     <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button></div>
     <div id="pSettings">
-      <div class="qbar"><button class="primary" id="qsBtn">&#9654; Quick start shiur</button><button id="ryBtn">Show RY Yiddish screen</button><button id="stopAllBtn">Stop all translations</button><div id="qmsg"></div></div>
+      <div class="qbar"><button class="primary" id="qsBtn">&#9654; Quick start shiur</button><button class="primary" id="qsRemoteBtn">&#9654; Quick start shiur with remote typist</button><button id="ryBtn">Show RY Yiddish screen</button><button id="stopAllBtn">Stop all translations</button><div id="qmsg"></div></div>
       <div id="hint"></div>
       <div class="cards" id="cards"></div>
       <div id="closedBox"></div>
@@ -494,19 +494,26 @@ const QS = [{pc: "038", codes: ["fr"], layout: ""}, {pc: "040", codes: ["yi", "h
 const pcByNum = n => D.stations.find(x => new RegExp("(^|\\D)0?" + n + "(\\D|$)").test(String(x.name || "")) || new RegExp("(^|\\D)0?" + n + "(\\D|$)").test(String(x.computer || "")));
 let qmTimer = null;
 function qmsg(t, cls) { const m = $("qmsg"); m.textContent = t; m.className = cls || ""; clearTimeout(qmTimer); if (t) qmTimer = setTimeout(() => { m.textContent = ""; }, cls === "bad" ? 7000 : 12000); }
-$("qsBtn").onclick = async () => {
-  if (!$("qsBtn").classList.contains("armed")) { $("qsBtn").classList.add("armed"); $("qsBtn").textContent = "Tap again to start"; setTimeout(() => { $("qsBtn").classList.remove("armed"); $("qsBtn").innerHTML = "&#9654; Quick start shiur"; }, 4000); return; }
-  $("qsBtn").classList.remove("armed"); $("qsBtn").innerHTML = "&#9654; Quick start shiur";
-  const done = [], missing = [];
-  for (const q of QS) {
-    const x = pcByNum(q.pc);
-    if (!x || !x.online) { missing.push("HKD" + q.pc + (x ? " is offline" : " hasn't joined")); continue; }
-    const patch = {_setup: q.codes.join(",")}; if (q.layout) patch._layout = q.layout;
-    const r = await api({action: "display", target: x.id, wid: 0, patch}).catch(() => ({ok: false}));
-    if (r.ok) done.push("HKD" + q.pc + " " + q.codes.map(langName).join(" + ")); else missing.push("HKD" + q.pc + ": " + (r.error || "not sent"));
-  }
-  qmsg((done.length ? "Starting: " + done.join(" · ") + ". " : "") + (missing.length ? "Not started: " + missing.join("; ") + "." : ""), missing.length ? "bad" : "ok");
-};
+// with a remote typist: everything as usual, and HKD037 (normally the typist) shows the English on its screen
+const QS_REMOTE = [...QS, {pc: "037", codes: ["en"], layout: ""}];
+function qsArm(id, label, list) {
+  const b = $(id);
+  b.onclick = async () => {
+    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to start"; setTimeout(() => { b.classList.remove("armed"); b.innerHTML = label; }, 4000); return; }
+    b.classList.remove("armed"); b.innerHTML = label;
+    const done = [], missing = [];
+    for (const q of list) {
+      const x = pcByNum(q.pc);
+      if (!x || !x.online) { missing.push("HKD" + q.pc + (x ? " is offline" : " hasn't joined")); continue; }
+      const patch = {_setup: q.codes.join(",")}; if (q.layout) patch._layout = q.layout;
+      const r = await api({action: "display", target: x.id, wid: 0, patch}).catch(() => ({ok: false}));
+      if (r.ok) done.push("HKD" + q.pc + " " + q.codes.map(langName).join(" + ")); else missing.push("HKD" + q.pc + ": " + (r.error || "not sent"));
+    }
+    qmsg((done.length ? "Starting: " + done.join(" · ") + ". " : "") + (missing.length ? "Not started: " + missing.join("; ") + "." : ""), missing.length ? "bad" : "ok");
+  };
+}
+qsArm("qsBtn", "&#9654; Quick start shiur", QS);
+qsArm("qsRemoteBtn", "&#9654; Quick start shiur with remote typist", QS_REMOTE);
 $("stopAllBtn").onclick = async () => {
   const b = $("stopAllBtn");
   if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to stop them all"; setTimeout(() => { b.classList.remove("armed"); b.textContent = "Stop all translations"; }, 4000); return; }
