@@ -54,6 +54,23 @@
   .note { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; color: #9aa3b8; font-size: 22px; line-height: 1.45; white-space: pre-line; }
   .jump { position: absolute; right: 16px; bottom: 18px; font: 600 16px "Segoe UI", system-ui, sans-serif; padding: 11px 16px; border-radius: 24px; border: 0; color: #fff; background: linear-gradient(135deg, #5b8cff, #9b6bff); box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }
   #hostframe { flex: 1; border: 0; width: 100%; background: #0f1426; }
+  /* small screens (phones): every tab and button stays in view, nothing to slide sideways */
+  .langs { flex-wrap: wrap; overflow-x: visible; }
+  @media (max-width: 700px) {
+    #top { flex-wrap: wrap; gap: 5px; padding: 6px 8px; }
+    #title { display: none; }
+    #top .grow { display: none; }
+    .tbtn { height: 38px; padding: 0 10px; font-size: 15px; }
+    .tbtn svg { width: 20px; height: 20px; }
+    #hostBtn { margin-left: auto; }
+    .langs { gap: 4px; padding: 6px 8px; }
+    .tab { font-size: 15px; padding: 6px 10px; gap: 6px; }
+    .view { padding: 16px 14px 35vh; }
+  }
+  @media (max-width: 380px) {
+    .tab { font-size: 14px; padding: 5px 8px; }
+    .tbtn { padding: 0 8px; }
+  }
 </style>
 </head>
 <body>
