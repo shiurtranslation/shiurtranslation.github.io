@@ -100,9 +100,10 @@
   #subtabs button { flex:1; height:44px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--muted); font-weight:700; font-size:14px; padding:0 6px; }
   #subtabs button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
   .qbar { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
-  .qbar button { flex:1 1 140px; height:48px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:700; padding:0 10px; }
+  .qbar button { flex:1 1 140px; min-height:48px; padding-top:6px !important; padding-bottom:6px !important; line-height:1.2; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:700; padding:0 10px; }
   .qbar button.primary { background:var(--ok); border-color:var(--ok); color:#06240f; }
   .qbar button.on { background:var(--warn); border-color:var(--warn); color:#2a1a00; }
+  .qbar button:disabled { opacity:.35; filter:saturate(.4); }
   #qmsg { width:100%; font-size:13px; min-height:18px; color:var(--muted); } #qmsg.ok { color:#9ff0c0; } #qmsg.bad { color:#ffb0b0; }
   .bulk { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
   .bulk button { flex:1 1 140px; height:46px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:700; }
@@ -512,11 +513,18 @@ let qmTimer = null;
 function qmsg(t, cls) { const m = $("qmsg"); m.textContent = t; m.className = cls || ""; clearTimeout(qmTimer); if (t) qmTimer = setTimeout(() => { m.textContent = ""; }, cls === "bad" ? 7000 : 12000); }
 // with a remote typist: everything as usual, and HKD037 (normally the typist) shows the English on its screen
 const QS_REMOTE = [...QS, {pc: "037", codes: ["en"], layout: ""}];
+// Both Quick start buttons are faded from the moment one is pressed until that shiur's translations are closed
+// (End shiur or Stop all). Read from what is really on the screens, so the phone and the computers always agree.
+let qsHold = 0;
+const qsRunning = () => QS.some(q => { const x = pcByNum(q.pc); return x && x.online && D.screens.some(z => z.station_id === x.id); });
+function qsDraw() { const run = qsRunning(); if (run) qsHold = 0; const off = run || Date.now() < qsHold; $("qsBtn").disabled = off; $("qsRemoteBtn").disabled = off; }
 function qsArm(id, label, list) {
   const b = $(id);
   b.onclick = async () => {
     if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to start"; setTimeout(() => { b.classList.remove("armed"); b.innerHTML = label; }, 4000); return; }
     b.classList.remove("armed"); b.innerHTML = label;
+    if (qsRunning() || Date.now() < qsHold) { qsDraw(); return; }
+    qsHold = Date.now() + 45000; qsDraw();
     const done = [], missing = [];
     for (const q of list) {
       const x = pcByNum(q.pc);
@@ -525,6 +533,8 @@ function qsArm(id, label, list) {
       const r = await api({action: "display", target: x.id, wid: 0, patch}).catch(() => ({ok: false}));
       if (r.ok) done.push("HKD" + q.pc + " " + q.codes.map(langName).join(" + ")); else missing.push("HKD" + q.pc + ": " + (r.error || "not sent"));
     }
+    if (!done.length) qsHold = 0;      // nothing was started: it can be pressed again
+    qsDraw();
     qmsg((done.length ? "Starting: " + done.join(" · ") + ". " : "") + (missing.length ? "Not started: " + missing.join("; ") + "." : ""), missing.length ? "bad" : "ok");
   };
 }
@@ -533,7 +543,7 @@ qsArm("qsRemoteBtn", "&#9654; Quick start shiur with remote typist", QS_REMOTE);
 $("stopAllBtn").onclick = async () => {
   const b = $("stopAllBtn");
   if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to stop them all"; setTimeout(() => { b.classList.remove("armed"); b.textContent = "Stop all translations"; }, 4000); return; }
-  b.classList.remove("armed"); b.textContent = "Stop all translations";
+  b.classList.remove("armed"); b.textContent = "Stop all translations"; qsHold = 0;
   const ids = [...new Set(D.screens.map(z => z.station_id))]; if (!ids.length) return qmsg("No translations are open.", "bad");
   let ok = 0;
   for (const id of ids) { const r = await api({action: "display", target: id, wid: 0, patch: {_stop: true}}).catch(() => ({ok: false})); if (r.ok) ok++; }
@@ -585,6 +595,7 @@ async function refresh() {
   } catch (e) {}
   busy = false;
   if (editing) drawEdit(false); else if (!labEdit) render();
+  qsDraw();
 }
 // the computer that runs the transcription by itself (Stations)
 function start() { $("login").classList.add("hide"); $("app").classList.remove("hide"); refresh(); }

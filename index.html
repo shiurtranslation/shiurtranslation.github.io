@@ -54,6 +54,14 @@
   .note { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; color: #9aa3b8; font-size: 22px; line-height: 1.45; white-space: pre-line; }
   .jump { position: absolute; right: 16px; bottom: 18px; font: 600 16px "Segoe UI", system-ui, sans-serif; padding: 11px 16px; border-radius: 24px; border: 0; color: #fff; background: linear-gradient(135deg, #5b8cff, #9b6bff); box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }
   #hostframe { flex: 1; border: 0; width: 100%; background: #0f1426; }
+  /* the words fit the space they have: fitText() sets --pf for each half by itself */
+  .view { font-size: var(--pf, var(--fs)); }
+  .view p { overflow-wrap: break-word; }
+  #panes.split .view { padding: 12px 16px 14px; line-height: 1.32; }
+  #panes.split .pane.narrow .view { padding: 8px 8px 12px; -webkit-hyphens: auto; hyphens: auto; -webkit-hyphenate-limit-before: 5; -webkit-hyphenate-limit-after: 4; hyphenate-limit-chars: 12 5 4; }
+  #panes.split .pane.short .view { padding-top: 4px; padding-bottom: 6px; line-height: 1.25; }
+  #panes.split .pane.short .langs { padding-top: 2px; padding-bottom: 2px; }
+  #panes.split .pane.short .langs .tab { min-height: 30px; }
   /* small screens (phones): every tab and button stays in view, nothing to slide sideways */
   /* the languages always stay on one line: fitLangs() makes them smaller, and only as a last resort shows just a letter */
   .langs { overflow: hidden; gap: .35em; font-size: 16px; }
@@ -157,6 +165,22 @@ function fitLangs(el) {
   el.classList.remove("tight"); el.classList.add("letters"); names(false);
   tryFrom(16, 9);
 }
+// Text size. One language: the chosen size. Two: each half gets a size that suits its own space
+// (about 20 letters on a line, and at least 5 lines), and A- / A+ make that smaller or bigger.
+function fitText(p) {
+  const w = p.el.clientWidth, h = p.el.clientHeight; if (!w || !h) return;
+  const split = layout !== "one";
+  p.el.classList.toggle("narrow", split && w < 360); p.el.classList.toggle("short", split && h < 300);
+  let s = fs;
+  if (split) {
+    const room = p.view.clientHeight || h - 50, auto = Math.max(15, Math.min(30, w / 11, room / 6.6));
+    s = Math.max(12, Math.min(auto * fs / 30, w / 6.5, room / 2.6));   // never so big that a word or a line doesn't fit
+  }
+  s = Math.round(s * 2) / 2;
+  if (p.pf === s) return false;
+  p.pf = s; p.autoAt = Date.now(); p.view.style.setProperty("--pf", s + "px");
+  return true;
+}
 function allLangs() { return BUILTIN.concat(extra.map((c) => ({code: c, name: langName(c)}))); }
 
 // Join the newest lines onto everything so far (the same rule as on the host): the overlap is replaced, nothing is doubled.
@@ -200,6 +224,7 @@ class Pane {
     this.jumpEl.onclick = () => { this.follow = true; this.toEnd(true); };
     this.langsW = 0;
     new ResizeObserver(() => { const w = this.langsEl.clientWidth; if (w && w !== this.langsW) { this.langsW = w; fitLangs(this.langsEl); } }).observe(this.langsEl);
+    new ResizeObserver(() => { fitText(this); if (this.follow && !this.view.hidden) this.toEnd(false); }).observe(this.el);
     this.timer = null; this.busy = false; this.stopped = false;
     this.choose(this.code);
   }
@@ -224,7 +249,7 @@ class Pane {
   choose(code) {
     this.code = code; store.set("st_pane" + this.idx, code); this.follow = true;
     this.full = ""; this.ts = 0; this.shown = "";
-    this.view.innerHTML = ""; this.view.classList.toggle("rtl", RTL.has(code));
+    this.view.innerHTML = ""; this.view.classList.toggle("rtl", RTL.has(code)); this.view.lang = code;
     this.drawTabs();
     this.note("Connecting…");
     this.poll(true);
@@ -244,6 +269,7 @@ class Pane {
     while (v.children.length > paras.length) v.removeChild(v.lastChild);
     this.shown = text;
     this.noteEl.hidden = true; v.hidden = false;
+    if (first) fitText(this);
     if (stick) this.toEnd(!first); else this.jumpEl.hidden = false;
   }
   stop() { this.stopped = true; clearTimeout(this.timer); }
@@ -300,7 +326,8 @@ function setLayout(l) {
   const box = $("panes");
   while (panes.length > want) { const p = panes.pop(); p.stop(); p.el.remove(); }
   while (panes.length < want) { const p = new Pane(panes.length); panes.push(p); box.appendChild(p.el); }
-  box.className = l === "rows" ? "rows" : "cols";
+  box.className = (l === "rows" ? "rows" : "cols") + (l === "one" ? "" : " split");
+  panes.forEach(fitText);
   $("lay1").classList.toggle("on", l === "one");
   $("lay2").classList.toggle("on", l === "cols");
   $("lay3").classList.toggle("on", l === "rows");
@@ -308,7 +335,11 @@ function setLayout(l) {
 function setFs(v) {
   // a pane that was showing the newest line keeps showing it after the text size changes
   const keep = panes.filter((p) => p.view && !p.view.hidden && p.follow);
-  fs = Math.max(16, Math.min(90, v)); store.set("st_fs", String(fs)); document.documentElement.style.setProperty("--fs", fs + "px");
+  const was = fs;
+  fs = Math.max(16, Math.min(90, v));
+  const changed = panes.map(fitText).some(Boolean);
+  if (layout !== "one" && panes.length && !changed && v !== was) fs = was;      // already as big (or small) as fits: the next press the other way works at once
+  store.set("st_fs", String(fs)); document.documentElement.style.setProperty("--fs", fs + "px");
   requestAnimationFrame(() => keep.forEach((p) => p.toEnd(false)));
 }
 function toggleHost(open) {
