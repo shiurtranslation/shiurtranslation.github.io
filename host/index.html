@@ -28,10 +28,6 @@
   header .live.on { background:#7dffb0; box-shadow:0 0 8px #7dffb0; }
   header button { height:40px; padding:0 14px; border-radius:10px; border:0; background:rgba(255,255,255,.2); color:#fff; font-weight:600; }
   main { padding:14px; max-width:760px; margin:0 auto; }
-  /* the address bar: opens any website without leaving the Host page */
-  #web { display:flex; gap:6px; max-width:760px; margin:0 auto; padding:8px 14px 0; }
-  #web input { flex:1; height:40px; padding:0 12px; border-radius:10px; border:1px solid var(--line); background:var(--panel); font-size:16px; direction:ltr; }
-  #web button { height:40px; padding:0 16px; border-radius:10px; border:1px solid var(--line); background:var(--panel2); font-weight:600; }
   h2 { font-size:14px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin:22px 2px 10px; }
   .note { padding:12px 14px; border-radius:14px; background:var(--panel); border:1px solid var(--line); margin-bottom:10px; }
   .note.ok { border-color:rgba(60,207,117,.45); background:rgba(60,207,117,.10); }
@@ -173,7 +169,6 @@
 
 <div id="app" class="hide">
   <header><span class="live" id="live"></span><h1>Shiur Translate · Host</h1><button id="out">Sign out</button></header>
-  <form id="web"><input id="webAddr" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" list="webOld" placeholder="Website address or search" aria-label="Website address or search"><datalist id="webOld"></datalist><button>Go</button></form>
   <main>
     <div id="status"></div>
     <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button><button data-sub="costs">Costs</button></div>
@@ -183,7 +178,7 @@
       <div class="cards" id="cards"></div>
       <div id="closedBox"></div>
     </div>
-    <div id="pCosts" class="hide"><div class="card" style="padding:14px"><b>What each shiur cost</b><p class="small muted" style="margin:6px 0 10px">The real price in US dollars, from the exact amount of AI used. The review shows a few minutes after the shiur ends.</p><div id="costList"></div></div></div>
+    <div id="pCosts" class="hide"><div class="card" style="padding:14px"><b>What each shiur cost</b><p class="small muted" style="margin:6px 0 10px">Real costs, not estimates: the exact amount of AI used in each shiur, counted by the host and multiplied by Anthropic&rsquo;s published prices, in US dollars. The review shows a few minutes after the shiur ends.</p><div id="costList"></div></div></div>
     <div id="pStations" class="hide">
       <div class="bulk"><button id="updAll">Update all stations now</button></div>
       <div id="bulkMsg" class="small muted" style="margin:-4px 2px 10px"></div>
@@ -508,28 +503,6 @@ $("ebody").addEventListener("change", e => {
 });
 
 
-// ---------- the address bar
-// An address ("example.com") is opened; anything else is searched for. The website opens on its own, over this page
-// (most websites refuse to be shown inside another page), so closing it or going back returns to the Host page.
-function webUrl(v) {
-  v = v.trim(); if (!v) return "";
-  if (/^https?:\/\/\S+$/i.test(v)) return v;
-  if (!/\s/.test(v) && /^([\p{L}\p{N}-]+\.)+[\p{L}]{2,}(:\d+)?([/?#]\S*)?$/u.test(v)) return "https://" + v;
-  return "https://www.google.com/search?q=" + encodeURIComponent(v);
-}
-function webOld(add) {
-  let l = []; try { l = JSON.parse(localStorage.getItem("shiurWebOld") || "[]"); } catch (e) {}
-  if (add) { l = [add, ...l.filter(x => x !== add)].slice(0, 8); try { localStorage.setItem("shiurWebOld", JSON.stringify(l)); } catch (e) {} }
-  $("webOld").innerHTML = l.map(x => `<option value="${esc(x)}"></option>`).join("");
-}
-$("web").onsubmit = e => {
-  e.preventDefault();
-  const v = $("webAddr").value.trim(), u = webUrl(v); if (!u) return $("webAddr").focus();
-  webOld(v); $("webAddr").value = ""; $("webAddr").blur();
-  const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; document.body.appendChild(a); a.click(); a.remove();
-};
-webOld();
-
 // ---------- sub-tabs, Quick start, RY screen, update all, swipe
 const SUBS = ["settings", "stations", "costs"];
 let sub = "settings";
@@ -544,9 +517,10 @@ function costsHtml(r) {
   const L = r.shiurim || [], D = L.filter(s => Number(s.review_n)), sum = k => D.reduce((n, s) => n + (Number(s[k]) || 0), 0), tot = s => Number(s.translation) + Number(s.jokes) + Number(s.review);
   if (!L.length) return '<p class="small muted" style="margin:0">No shiur has been counted yet. Counting began on 16 December 2026; each shiur shows here a few minutes after it ends.</p>';
   const row = s => `<tr><td>${s.title ? "<b>" + e(s.title) + "</b><br>" : ""}<span class="small muted">${e(costWhen(s))}</span></td><td>${usd(s.translation)}</td><td>${usd(s.jokes)}</td><td>${Number(s.review_n) ? usd(s.review) : '<span class="small muted" title="The review has not reported yet">not yet</span>'}</td><td><b>${usd(tot(s))}</b></td></tr>`;
-  const avg = D.length > 1 ? `<tr class="ct"><td>Average of ${D.length} shiurim</td><td>${usd(sum("translation") / D.length)}</td><td>${usd(sum("jokes") / D.length)}</td><td>${usd(sum("review") / D.length)}</td><td><b>${usd(D.reduce((n, s) => n + tot(s), 0) / D.length)}</b></td></tr>` : "";
-  return `<table class="costs"><thead><tr><th>Shiur</th><th>Translation</th><th>Jokes</th><th>Review / fixing</th><th>Total</th></tr></thead><tbody>${avg}${L.map(row).join("")}</tbody></table>`
-    + (Number((r.weekly || {}).usd) ? `<p class="small muted" style="margin:10px 0 0">Weekly check of the translation rules, last 30 days: ${usd(r.weekly.usd)} (not part of any one shiur).</p>` : "")
+  const all = `<tr class="ct"><td><b>Total cost, all ${L.length} shiur${L.length > 1 ? "im" : ""}</b></td><td><b>${usd(L.reduce((n, s) => n + Number(s.translation), 0))}</b></td><td><b>${usd(L.reduce((n, s) => n + Number(s.jokes), 0))}</b></td><td><b>${usd(L.reduce((n, s) => n + Number(s.review), 0))}</b></td><td><b>${usd(L.reduce((n, s) => n + tot(s), 0))}</b></td></tr>`;
+  const avg = D.length > 1 ? `<tr><td>Average per shiur (${D.length})</td><td>${usd(sum("translation") / D.length)}</td><td>${usd(sum("jokes") / D.length)}</td><td>${usd(sum("review") / D.length)}</td><td><b>${usd(D.reduce((n, s) => n + tot(s), 0) / D.length)}</b></td></tr>` : "";
+  return `<table class="costs"><thead><tr><th>Shiur</th><th>Translation</th><th>Jokes</th><th>Review / fixing</th><th>Cost of this shiur</th></tr></thead><tbody>${all}${avg}${L.map(row).join("")}</tbody></table>`
+    + (Number((r.weekly || {}).usd) ? `<p class="small muted" style="margin:10px 0 0">Weekly check of the translation rules, last 30 days: ${usd(r.weekly.usd)} (not included above).</p>` : "")
     + (L.some(s => Number(s.unpriced)) ? '<p class="small" style="margin:10px 0 0;color:#e0a030">Some of the AI used has no price saved, so the real total is a little higher.</p>' : "");
 }
 async function costsLoad() {
