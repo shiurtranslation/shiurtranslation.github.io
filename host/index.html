@@ -26,6 +26,10 @@
   header h1 { margin:0; font-size:18px; font-weight:700; flex:1; }
   header .live { width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.4); }
   header .live.on { background:#7dffb0; box-shadow:0 0 8px #7dffb0; }
+  header h1 { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header a#toTr { display:flex; align-items:center; height:40px; padding:0 14px; border-radius:10px; background:rgba(255,255,255,.2); color:#fff; font-weight:600; text-decoration:none; margin-left:auto; }
+  header a#toTr.hide { display:none; }
+  header a#toTr + button { margin-left:0; }
   header button { height:40px; padding:0 14px; border-radius:10px; border:0; background:rgba(255,255,255,.2); color:#fff; font-weight:600; }
   main { padding:14px; max-width:760px; margin:0 auto; }
   h2 { font-size:14px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin:22px 2px 10px; }
@@ -113,7 +117,7 @@
   main, #edit { touch-action:pan-y; }
   @media (max-width:340px) {
     main { padding:10px; } header { padding:8px 10px; } header h1 { font-size:15px; }
-    header button { height:36px; padding:0 10px; font-size:14px; }
+    header button { height:36px; padding:0 10px; font-size:14px; } header a#toTr { height:36px; padding:0 10px; font-size:14px; }
     .pc .nm { font-size:16px; } .pill { height:44px; padding:0 10px; font-size:14px; }
     #subtabs button { font-size:12.5px; } .card .cap b { font-size:15px; }
     #selBar { gap:6px; padding:8px; } #selBar button { height:44px; padding:0 10px; font-size:14px; }
@@ -168,7 +172,7 @@
 </section>
 
 <div id="app" class="hide">
-  <header><span class="live" id="live"></span><h1>Shiur Translate · Host</h1><button id="out">Sign out</button></header>
+  <header><span class="live" id="live"></span><h1>Shiur Translate · Host</h1><a id="toTr" class="hide" href="../">Translations</a><button id="out">Sign out</button></header>
   <main>
     <div id="status"></div>
     <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button><button data-sub="costs">Costs</button></div>
@@ -219,6 +223,8 @@ function askLang() {
   return c;
 }
 const langName = c => (LANGS.find(l => l[0] === c) || [c, c])[1];
+// opened on its own (not inside the translation page): a way back to the translations
+try { if (window.top === window.self) $("toTr").classList.remove("hide"); } catch (e) {}
 let TOKEN = ""; try { TOKEN = localStorage.getItem("shiurWebToken") || ""; } catch (e) {}
 const D = {stations: [], screens: [], closed: [], labels: {}, last: null, ended: null, newest: ""};
 const ovr = {};        // changes sent from here that the screen has not reported back yet
