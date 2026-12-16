@@ -156,6 +156,11 @@
   #login input { width:100%; height:54px; border-radius:14px; border:1px solid var(--line); background:var(--panel); padding:0 14px; font-size:18px; margin:14px 0 10px; }
   #login button { width:100%; height:54px; border-radius:14px; border:0; background:var(--blue); color:#fff; font-size:18px; font-weight:700; }
   #toast { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:60; max-width:calc(100vw - 28px); padding:12px 16px; border-radius:12px; background:#0b1022; border:1px solid var(--line); box-shadow:0 10px 30px rgba(0,0,0,.5); font-size:15px; }
+  table.costs { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+  table.costs th, table.costs td { padding:9px 4px; text-align:right; border-bottom:1px solid rgba(128,128,128,.25); vertical-align:middle; }
+  table.costs th { font-size:12px; font-weight:600; opacity:.75; vertical-align:bottom; }
+  table.costs th:first-child, table.costs td:first-child { text-align:left; }
+  table.costs tr.ct td { background:rgba(128,128,128,.12); }
 </style>
 </head>
 <body>
@@ -171,13 +176,14 @@
   <form id="web"><input id="webAddr" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" list="webOld" placeholder="Website address or search" aria-label="Website address or search"><datalist id="webOld"></datalist><button>Go</button></form>
   <main>
     <div id="status"></div>
-    <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button></div>
+    <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button><button data-sub="costs">Costs</button></div>
     <div id="pSettings">
       <div class="qbar"><button class="primary" id="qsBtn">&#9654; Quick start shiur</button><button class="primary" id="qsRemoteBtn">&#9654; Quick start shiur with remote typist</button><button id="ryBtn">Show RY Yiddish screen</button><button id="stopAllBtn">Stop all translations</button><div id="qmsg"></div></div>
       <div id="hint"></div>
       <div class="cards" id="cards"></div>
       <div id="closedBox"></div>
     </div>
+    <div id="pCosts" class="hide"><div class="card" style="padding:14px"><b>What each shiur cost</b><p class="small muted" style="margin:6px 0 10px">The real price in US dollars, from the exact amount of AI used. The review shows a few minutes after the shiur ends.</p><div id="costList"></div></div></div>
     <div id="pStations" class="hide">
       <div class="bulk"><button id="updAll">Update all stations now</button></div>
       <div id="bulkMsg" class="small muted" style="margin:-4px 2px 10px"></div>
@@ -525,10 +531,33 @@ $("web").onsubmit = e => {
 webOld();
 
 // ---------- sub-tabs, Quick start, RY screen, update all, swipe
-const SUBS = ["settings", "stations"];
+const SUBS = ["settings", "stations", "costs"];
 let sub = "settings";
+// ---------- Costs: what the AI cost, shiur by shiur ----------
+const usd = v => { v = Number(v) || 0; return v > 0 && v < 0.01 ? "under 1¢" : "$" + v.toFixed(2); };
+function costWhen(s) {
+  const d = new Date(s.started || s.ended); if (isNaN(d)) return "";
+  return d.toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"}) + ", " + d.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+}
+function costsHtml(r) {
+  const e = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const L = r.shiurim || [], D = L.filter(s => Number(s.review_n)), sum = k => D.reduce((n, s) => n + (Number(s[k]) || 0), 0), tot = s => Number(s.translation) + Number(s.jokes) + Number(s.review);
+  if (!L.length) return '<p class="small muted" style="margin:0">No shiur has been counted yet. Counting began on 16 December 2026; each shiur shows here a few minutes after it ends.</p>';
+  const row = s => `<tr><td>${s.title ? "<b>" + e(s.title) + "</b><br>" : ""}<span class="small muted">${e(costWhen(s))}</span></td><td>${usd(s.translation)}</td><td>${usd(s.jokes)}</td><td>${Number(s.review_n) ? usd(s.review) : '<span class="small muted" title="The review has not reported yet">not yet</span>'}</td><td><b>${usd(tot(s))}</b></td></tr>`;
+  const avg = D.length > 1 ? `<tr class="ct"><td>Average of ${D.length} shiurim</td><td>${usd(sum("translation") / D.length)}</td><td>${usd(sum("jokes") / D.length)}</td><td>${usd(sum("review") / D.length)}</td><td><b>${usd(D.reduce((n, s) => n + tot(s), 0) / D.length)}</b></td></tr>` : "";
+  return `<table class="costs"><thead><tr><th>Shiur</th><th>Translation</th><th>Jokes</th><th>Review / fixing</th><th>Total</th></tr></thead><tbody>${avg}${L.map(row).join("")}</tbody></table>`
+    + (Number((r.weekly || {}).usd) ? `<p class="small muted" style="margin:10px 0 0">Weekly check of the translation rules, last 30 days: ${usd(r.weekly.usd)} (not part of any one shiur).</p>` : "")
+    + (L.some(s => Number(s.unpriced)) ? '<p class="small" style="margin:10px 0 0;color:#e0a030">Some of the AI used has no price saved, so the real total is a little higher.</p>' : "");
+}
+async function costsLoad() {
+  if (!$("costList").innerHTML) $("costList").innerHTML = '<p class="small muted" style="margin:0">Loading\u2026</p>';
+  const r = await api({}, API.replace(/\/[^\/]+$/, "/shiur-costs")).catch(() => null);
+  $("costList").innerHTML = r && r.ok ? costsHtml(r) : '<p class="small muted" style="margin:0">Couldn\'t load the costs. Check the internet and open this tab again.</p>';
+}
+
 function setSub(k) {
-  sub = k; $("pSettings").classList.toggle("hide", k !== "settings"); $("pStations").classList.toggle("hide", k !== "stations");
+  sub = k; $("pSettings").classList.toggle("hide", k !== "settings"); $("pStations").classList.toggle("hide", k !== "stations"); $("pCosts").classList.toggle("hide", k !== "costs");
+  if (k === "costs") costsLoad();
   document.querySelectorAll("#subtabs button").forEach(b => b.classList.toggle("on", b.dataset.sub === k));
   document.body.classList.toggle("hasSel", k === "settings" && !!selCards().length); $("selBar").classList.toggle("hide", k !== "settings" || !selCards().length);
   window.scrollTo(0, 0);
