@@ -48,6 +48,13 @@
   .pc .arr { color:var(--muted); }
   .pc .sub { margin-top:4px; font-size:13px; color:var(--muted); }
   .pc .iss { margin-top:4px; font-size:13px; color:var(--bad); }
+  .pc .shown { margin-top:10px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid var(--line); }
+  .pc .shown .lab, .pc .desc .dl { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  .pc .shown .lab { margin-bottom:4px; }
+  .pc .shown .t { color:var(--muted); font-size:15px; }
+  .pc .shown.none { background:transparent; border-style:dashed; }
+  .chip.big { font-size:17px; padding:5px 14px; margin:2px 6px 2px 0; }
+  .pc .cap2 { margin-top:6px; font-size:13px; color:var(--muted); }
   .pc .acts { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
   .pc .acts button { height:44px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:600; }
   .pc .acts select.startscr { height:44px; padding:0 12px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); color:inherit; font-weight:600; }
@@ -172,7 +179,7 @@
 </section>
 
 <div id="app" class="hide">
-  <header><span class="live" id="live"></span><div style="flex:1;min-width:0"><h1>Shiur Translate · Host</h1><div id="pageStamp" style="font-size:10px;line-height:1.2;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Updated 17 Dec 15:07</div></div><a id="toTr" class="hide" href="../">Translations</a><button id="out">Sign out</button></header>
+  <header><span class="live" id="live"></span><div style="flex:1;min-width:0"><h1>Shiur Translate · Host</h1><div id="pageStamp" style="font-size:10px;line-height:1.2;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Updated 17 Dec 17:02</div></div><a id="toTr" class="hide" href="../">Translations</a><button id="out">Sign out</button></header>
   <main>
     <div id="status"></div>
     <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button><button data-sub="costs">Costs</button></div>
@@ -358,29 +365,32 @@ function render() {
   const list = D.stations.slice().sort((a, b) => rank(a) - rank(b) || byName(a, b));
   const WAIT = /isn't running the typist|Looking for the typist/;
   $("pcs").innerHTML = list.map(x => {
-    const shows = [];
-    if (x.typist_active) shows.push(`<span class="chip typ">Typist</span>`);
+    const shows = [];   // one entry per screen on this computer (several languages on one screen = one entry)
     const sn = D.screens.filter(z => z.station_id === x.id);
     if (sn.length) {
       const gs = new Map();
       for (const z of sn) { const g = (z.settings && z.settings._g) || "w" + z.wid; (gs.get(g) || gs.set(g, []).get(g)).push(z); }
-      for (const ps of gs.values()) shows.push(`<span class="chip">${ps.sort((a, b) => (a.settings._idx || 0) - (b.settings._idx || 0)).map(z => esc(langName(z.code))).join(" + ")}</span>`);
-    } else for (const s of x.screens || []) shows.push(`<span class="chip">${esc(langName(s.code))}</span>`);
+      for (const ps of gs.values()) shows.push(ps.sort((a, b) => (a.settings._idx || 0) - (b.settings._idx || 0)).map(z => langName(z.code)).join(" + "));
+    } else for (const s of x.screens || []) shows.push(langName(s.code));
+    const cur = shows.join(" and ");
+    const showHTML = !x.online ? `<div class="shown none"><div class="lab">Showing now</div><div class="t">Offline</div></div>`
+      : shows.length ? `<div class="shown"><div class="lab">Showing now${shows.length > 1 ? " &middot; " + shows.length + " screens" : ""}</div>${shows.map(t => `<span class="chip big">${esc(t)}</span>`).join("")}</div>`
+      : `<div class="shown none"><div class="lab">Showing now</div><div class="t">${x.typist_active ? "No translation (this computer is running the Typist)" : "No translation. This computer is idle."}</div></div>`;
     const old = D.newest && verCmp(x.version, D.newest) < 0, remote = verCmp(x.version, "2.1.26") >= 0;
     const real = (x.issues || []).filter(i => !WAIT.test(i));
     const lastTag = lt && lt.id === x.id && !x.typist_active ? ` · last typist ${esc(when(lt.at))}` : "";
-    return `<div class="pc"><div class="top"><span class="dot ${x.online ? (real.length ? "warn" : "ok") : ""}"></span><span class="nm">${esc(x.name)}</span>
-        ${shows.length ? '<span class="arr">&rarr;</span>' + shows.join("") : `<span class="muted small">${x.online ? "no translations open" : "offline"}</span>`}</div>
+    return `<div class="pc"><div class="top"><span class="dot ${x.online ? (real.length ? "warn" : "ok") : ""}"></span><span class="nm">${esc(x.name)}</span>${x.typist_active ? '<span class="chip typ">Typist</span>' : ""}</div>
       <div class="sub">Version ${esc(x.version || "?")}${old ? ` <span class="chip old">${remote ? "update pending" : "needs Update now on the PC"}</span>` : ""}${lastTag}${x.online ? "" : " · seen " + esc(ago(x.last_seen))}</div>
       ${descRow(x)}
+      ${showHTML}
       ${x.online && real.length ? `<div class="iss">${esc(real[0])}</div>` : ""}
-      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" aria-label="Start a translation on this computer"><option value="">Start translation&hellip;</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}${verCmp(x.version || "0", "3.54") >= 0 ? `<button class="quit" data-quit="${esc(x.id)}" data-name="${esc(x.name)}" data-typ="${x.typist_active ? 1 : ""}"${quitting(x.id) ? " disabled" : ""}>${quitting(x.id) ? "Quitting…" : "Quit app"}</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div></div>`;
+      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" data-cur="${esc(cur)}" aria-label="${shows.length ? "Replace what this computer shows" : "Start a translation on this computer"}"><option value="">${shows.length ? "Replace with&hellip;" : "Start translation&hellip;"}</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}${verCmp(x.version || "0", "3.54") >= 0 ? `<button class="quit" data-quit="${esc(x.id)}" data-name="${esc(x.name)}" data-typ="${x.typist_active ? 1 : ""}"${quitting(x.id) ? " disabled" : ""}>${quitting(x.id) ? "Quitting…" : "Quit app"}</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div>${x.online ? `<div class="cap2">${shows.length ? "&ldquo;Replace with&rdquo; swaps " + esc(cur) + " for the language you pick. It does not add a screen." : "Opens a translation on this computer, in the language you pick."}</div>` : ""}</div>`;
   }).join("") || '<div class="note muted">No computers yet.</div>';
 }
 function descRow(x) {
   if (labEdit === x.id) return `<div class="desc"><input id="labIn" maxlength="80" value="${esc(stLabel(x.id))}" placeholder="e.g. Back of the Beis Medrash, left TV" aria-label="Description"><button class="save" data-labsave="${esc(x.id)}">Save</button><button data-labcancel>Cancel</button></div>`;
   const d = stLabel(x.id);
-  return `<div class="desc">${d ? `<span class="d">${esc(d)}</span><button data-label="${esc(x.id)}">&#9998; Change</button>` : `<button class="add" data-label="${esc(x.id)}">+ Add a description</button>`}</div>`;
+  return `<div class="desc">${d ? `<span class="dl">Description</span><span class="d">${esc(d)}</span><button data-label="${esc(x.id)}">&#9998; Change</button>` : `<button class="add" data-label="${esc(x.id)}">+ Add a description</button>`}</div>`;
 }
 async function saveLabel(id) {
   const v = ($("labIn") || {}).value || "";
@@ -429,10 +439,10 @@ document.addEventListener("click", async e => {
 
 document.addEventListener("change", async e => {
   const sel = e.target.closest("select[data-startscr]"); if (!sel || !sel.value) return;
-  const code = sel.value, id = sel.dataset.startscr; sel.value = ""; sel.disabled = true;
+  const code = sel.value, id = sel.dataset.startscr, cur = sel.dataset.cur || ""; sel.value = ""; sel.disabled = true;
   const r = await api({action: "display", target: id, wid: 0, patch: {_setup: code}}).catch(() => ({ok: false}));
   sel.disabled = false;
-  toast(r.ok ? "Starting " + langName(code) + ". It opens within a few seconds." : "Not done: " + (r.error || "couldn't reach the host"));
+  toast(r.ok ? (cur ? "Replacing " + cur + " with " + langName(code) + ". It changes within a few seconds." : "Starting " + langName(code) + ". It opens within a few seconds.") : "Not done: " + (r.error || "couldn't reach the host"), 5000);
 });
 
 // ---------- editing the chosen screens
