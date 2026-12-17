@@ -348,7 +348,7 @@ function toggleHost(open) {
   $("hostBtn").textContent = open ? "Back to translation" : "Host";
   $("hostframe").hidden = !open; $("panes").hidden = open;
   ["lay1", "lay2", "lay3", "smaller", "bigger"].forEach((id) => $(id).hidden = open);
-  if (open && !$("hostframe").src) $("hostframe").src = "host/";
+  if (open && !$("hostframe").src) $("hostframe").src = "host/?t=" + Date.now();
   history.replaceState(null, "", open ? "#host" : location.pathname);
 }
 $("lay1").onclick = () => setLayout("one");
@@ -390,6 +390,6 @@ function start() {
 }
 if (token) start(); else showLogin("");
 </script>
-<div id="pageStamp" style="position:fixed;right:8px;bottom:4px;font:11px system-ui,Arial,sans-serif;color:#8a93ad;opacity:.8;pointer-events:none;z-index:5">Page updated 17 Dec 2026, 14:59</div>
+<div id="pageStamp" style="position:fixed;right:8px;bottom:4px;font:11px system-ui,Arial,sans-serif;color:#8a93ad;opacity:.8;pointer-events:none;z-index:5">Page updated 17 Dec 2026, 15:02</div>
 </body>
 </html>
