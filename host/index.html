@@ -301,12 +301,13 @@ const LIVE = {until: 0, was: false, on() { return Date.now() < this.until; }};
 function liveTick() {
   const b = $("liveBtn"), n = $("liveNote"); if (!b) return;
   const on = LIVE.on(), left = Math.max(0, Math.ceil((LIVE.until - Date.now()) / 1000));
-  if (on) { b.textContent = "Live: " + left + " s left"; b.disabled = true; n.textContent = "Updating every 2 seconds."; }
-  else { b.textContent = "Show live thumbnails"; b.disabled = false; n.textContent = "The screens stay black to save the host's limit. Press to see them live for 1 minute."; if (LIVE.was) { LIVE.was = false; try { render(); } catch (e) {} } }
+  if (on) { b.textContent = "Stop live (" + left + " s)"; b.disabled = false; b.style.cssText = "background:#C62828;border-color:#C62828;color:#fff;font-weight:700"; n.textContent = "Updating every 2 seconds. Press the button to stop."; }
+  else { b.textContent = "Show live thumbnails"; b.disabled = false; b.style.cssText = ""; n.textContent = "The screens stay black to save the host's limit. Press to see them live for 1 minute."; if (LIVE.was) { LIVE.was = false; try { render(); } catch (e) {} } }
   LIVE.was = on;
 }
 setInterval(liveTick, 1000);
 document.addEventListener("click", async e => {
+  if (e.target && e.target.id === "liveBtn" && LIVE.on()) { LIVE.until = 0; liveTick(); try { await api({action: "live", stop: true}); } catch (x) {} refresh(true); return; }
   if (e.target && e.target.id === "liveBtn") { try { const j = await api({action: "live"}); if (j.ok) { LIVE.until = Date.now() + (j.live_s || 60) * 1000; refresh(true); } } catch (x) {} liveTick(); }
 });
 const paneText = (p, k) => esc((LIVE.on() ? (p.txt || "") : "").split("\n").filter(Boolean).slice(-k).join("\n")) || '<span style="opacity:.35">…</span>';
