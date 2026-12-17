@@ -59,6 +59,7 @@
   .pc .acts button { height:44px; padding:0 16px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); font-weight:600; }
   .pc .acts select.startscr { height:44px; padding:0 12px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); color:inherit; font-weight:600; }
   .pc .acts select.startscr, .pc .acts button.upd { background:linear-gradient(135deg,#5b8cff,#9b6bff); border:0; color:#fff; box-shadow:0 4px 14px rgba(91,140,255,.35); }
+  .pc .acts select.startscr.alt { background:var(--panel2); border:1px solid var(--line); box-shadow:none; color:inherit; }
   .pc .acts select.startscr option { color:#111; background:#fff; }
   .pc .acts button.quit { background:rgba(255,77,94,.16); border-color:rgba(255,107,125,.6); color:#ff9aa8; }
   .pc .acts button.quit.armed { background:#d8344a; border-color:#d8344a; color:#fff; }
@@ -179,7 +180,7 @@
 </section>
 
 <div id="app" class="hide">
-  <header><span class="live" id="live"></span><div style="flex:1;min-width:0"><h1>Shiur Translate · Host</h1><div id="pageStamp" style="font-size:10px;line-height:1.2;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Updated 17 Dec 17:02</div></div><a id="toTr" class="hide" href="../">Translations</a><button id="out">Sign out</button></header>
+  <header><span class="live" id="live"></span><div style="flex:1;min-width:0"><h1>Shiur Translate · Host</h1><div id="pageStamp" style="font-size:10px;line-height:1.2;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Updated 17 Dec 17:24</div></div><a id="toTr" class="hide" href="../">Translations</a><button id="out">Sign out</button></header>
   <main>
     <div id="status"></div>
     <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button><button data-sub="costs">Costs</button></div>
@@ -195,6 +196,7 @@
       <div class="bulk"><button id="updAll">Update all stations now</button></div>
       <div id="bulkMsg" class="small muted" style="margin:-4px 2px 10px"></div>
       <div id="pcs"></div>
+      <div id="oddsBox"></div>
     </div>
     <p class="small muted" style="margin-top:18px">Updates by itself. Changes reach a screen within a few seconds.</p>
   </main>
@@ -384,8 +386,13 @@ function render() {
       ${descRow(x)}
       ${showHTML}
       ${x.online && real.length ? `<div class="iss">${esc(real[0])}</div>` : ""}
-      <div class="acts">${x.online ? `<select class="startscr" data-startscr="${esc(x.id)}" data-cur="${esc(cur)}" aria-label="${shows.length ? "Replace what this computer shows" : "Start a translation on this computer"}"><option value="">${shows.length ? "Replace with&hellip;" : "Start translation&hellip;"}</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}${verCmp(x.version || "0", "3.54") >= 0 ? `<button class="quit" data-quit="${esc(x.id)}" data-name="${esc(x.name)}" data-typ="${x.typist_active ? 1 : ""}"${quitting(x.id) ? " disabled" : ""}>${quitting(x.id) ? "Quitting…" : "Quit app"}</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div>${x.online ? `<div class="cap2">${shows.length ? "&ldquo;Replace with&rdquo; swaps " + esc(cur) + " for the language you pick. It does not add a screen." : "Opens a translation on this computer, in the language you pick."}</div>` : ""}</div>`;
+      <div class="acts">${x.online ? `${selFor(x, cur, shows.length ? "add" : "")}${shows.length ? selFor(x, cur, "replace") : ""}${(D.newest && x.version && verCmp(x.version, D.newest) < 0 && verCmp(x.version, "2.1.26") >= 0) ? `<button class="upd" data-restart="${esc(x.id)}">Update now</button>` : ""}${verCmp(x.version || "0", "3.54") >= 0 ? `<button class="quit" data-quit="${esc(x.id)}" data-name="${esc(x.name)}" data-typ="${x.typist_active ? 1 : ""}"${quitting(x.id) ? " disabled" : ""}>${quitting(x.id) ? "Quitting…" : "Quit app"}</button>` : ""}` : `<button data-remove="${esc(x.id)}">Remove from list</button>`}</div>${x.online ? `<div class="cap2">${shows.length ? "&ldquo;Add another&rdquo; opens one more screen next to " + esc(cur) + ". &ldquo;Replace with&rdquo; swaps " + esc(cur) + " for the language you pick." : "Opens a translation on this computer, in the language you pick."}</div>` : ""}</div>`;
   }).join("") || '<div class="note muted">No computers yet.</div>';
+}
+function selFor(x, cur, mode) {
+  const label = mode === "add" ? "Add another translation&hellip;" : mode === "replace" ? "Replace with&hellip;" : "Start translation&hellip;";
+  const cls = mode === "replace" ? "startscr alt" : "startscr";
+  return `<select class="${cls}" data-startscr="${esc(x.id)}" data-mode="${mode}" data-cur="${esc(cur)}" aria-label="${esc(label.replace("&hellip;", ""))}"><option value="">${label}</option>${LANGS.map(l => `<option value="${l[0]}">${esc(l[1])}</option>`).join("")}</select>`;
 }
 function descRow(x) {
   if (labEdit === x.id) return `<div class="desc"><input id="labIn" maxlength="80" value="${esc(stLabel(x.id))}" placeholder="e.g. Back of the Beis Medrash, left TV" aria-label="Description"><button class="save" data-labsave="${esc(x.id)}">Save</button><button data-labcancel>Cancel</button></div>`;
@@ -439,10 +446,42 @@ document.addEventListener("click", async e => {
 
 document.addEventListener("change", async e => {
   const sel = e.target.closest("select[data-startscr]"); if (!sel || !sel.value) return;
-  const code = sel.value, id = sel.dataset.startscr, cur = sel.dataset.cur || ""; sel.value = ""; sel.disabled = true;
-  const r = await api({action: "display", target: id, wid: 0, patch: {_setup: code}}).catch(() => ({ok: false}));
+  const code = sel.value, id = sel.dataset.startscr, cur = sel.dataset.cur || "", adding = sel.dataset.mode === "add"; sel.value = "";
+  if (adding && cur.split(/\s*[+,·]\s*/).includes(langName(code))) { toast(langName(code) + " is already showing there. A computer shows each language only once.", 5000); return; }
+  sel.disabled = true;
+  const r = await api({action: "display", target: id, wid: 0, patch: adding ? {_add: code} : {_setup: code}}).catch(() => ({ok: false}));
   sel.disabled = false;
+  if (adding) { toast(r.ok ? "Adding " + langName(code) + " as another screen. It opens within a few seconds." : "Not done: " + (r.error || "couldn't reach the host"), 5000); return; }
   toast(r.ok ? (cur ? "Replacing " + cur + " with " + langName(code) + ". It changes within a few seconds." : "Starting " + langName(code) + ". It opens within a few seconds.") : "Not done: " + (r.error || "couldn't reach the host"), 5000);
+});
+
+
+// ---------- odds and ends printouts (mussar, jokes, puns): made by the host after each shiur ----------
+let ODDS = [], oddsAt = 0;
+function b64Download(b64, name) {
+  const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u], {type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function oddsDraw() {
+  const box = $("oddsBox"); if (!box) return;
+  if (!ODDS.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="note"><b>Odds and ends</b> <span class="muted small">(mussar, jokes, puns)</span>` + ODDS.slice(0, 3).map(o => {
+    const d = new Date(o.created_at).toLocaleDateString(undefined, {weekday: "short", day: "numeric", month: "short"});
+    const state = o.status === "done" ? o.count + " items" : o.status === "failed" ? "failed" : "being made…";
+    return `<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><span style="flex:1">${esc(d)} · ${esc(state)}</span>${o.status === "done" ? `<button class="upd" data-odds="${esc(o.id)}" data-title="${esc(o.title || "Odds and ends")}">Download Word</button>` : ""}</div>`;
+  }).join("") + `</div>`;
+}
+async function oddsLoad() {
+  if (!TOKEN || Date.now() - oddsAt < 20000) return; oddsAt = Date.now();
+  try { const j = await api({action: "odds_list"}); if (j.ok) { ODDS = j.odds || []; oddsDraw(); } } catch (e) {}
+}
+setInterval(oddsLoad, 30000); setTimeout(oddsLoad, 2500);
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-odds]"); if (!b) return;
+  b.disabled = true; const t0 = b.textContent; b.textContent = "Getting it…";
+  try { const j = await api({action: "odds_get", odds: b.dataset.odds}); if (j.ok && j.docx_b64) b64Download(j.docx_b64, (j.title || b.dataset.title || "Odds and ends") + ".docx"); else toast("Not ready: " + (j.error || "try again"), 4000); } catch (er) { toast("Couldn't reach the host.", 4000); }
+  b.disabled = false; b.textContent = t0;
 });
 
 // ---------- editing the chosen screens
