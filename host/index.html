@@ -311,7 +311,7 @@ function picHTML(c) {
 }
 
 // a computer that was just told to quit: its button says so until it is off the list
-const QUIT = {}, quitting = id => Date.now() - (QUIT[id] || 0) < 45000;
+const QUIT = {}, quitting = id => Date.now() - (QUIT[id] || 0) < 90000;
 
 // ---------- the main list
 function render() {
@@ -560,7 +560,7 @@ function qsArm(id, label, list) {
     if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Tap again to start"; setTimeout(() => { b.classList.remove("armed"); b.innerHTML = label; }, 4000); return; }
     b.classList.remove("armed"); b.innerHTML = label;
     if (qsRunning() || Date.now() < qsHold) { qsDraw(); return; }
-    qsHold = Date.now() + 45000; qsDraw();
+    qsHold = Date.now() + 90000; qsDraw();
     const done = [], missing = [];
     for (const q of list) {
       const x = pcByNum(q.pc);
