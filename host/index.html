@@ -179,6 +179,7 @@
     <div id="pSettings">
       <div class="qbar"><button class="primary" id="qsBtn">&#9654; Quick start shiur</button><button class="primary" id="qsRemoteBtn">&#9654; Quick start shiur with remote typist</button><button id="ryBtn">Show RY Yiddish screen</button><button id="stopAllBtn">Stop all translations</button><div id="qmsg"></div></div>
       <div id="hint"></div>
+      <div style="margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="primary" id="liveBtn">Show live thumbnails</button><span class="small muted" id="liveNote">The screens stay black to save the host's limit. Press to see them live for 1 minute.</span></div>
       <div class="cards" id="cards"></div>
       <div id="closedBox"></div>
     </div>
@@ -295,7 +296,20 @@ function txStyle(s) {
   const font = String((s.customFont && s.customFont.trim()) || s.fontFamily || "Segoe UI").replace(/["\\;]/g, "");
   return `transform:rotate(${rot}deg) scale(${rot ? 0.94 : 1});background:${esc(s.bgColor || "#000")};color:${esc(s.textColor || "#fff")};border:${bw}px solid ${esc(s.borderColor || "#2F6FED")};padding:${n("marginTop", 2)}cqh ${n("marginRight", 3)}cqw ${n("marginBottom", 2)}cqh ${n("marginLeft", 3)}cqw;font:${s.bold ? 700 : 400} ${n("fontSize", 5.5)}cqh/${n("lineHeight", 1.3)} "${esc(font)}","Segoe UI",Arial,sans-serif;direction:${s.direction === "rtl" ? "rtl" : "ltr"}`;
 }
-const paneText = (p, k) => esc((p.txt || "").split("\n").filter(Boolean).slice(-k).join("\n")) || '<span style="opacity:.35">…</span>';
+// live thumbnails: the screens' text is only sent for one minute after the button is pressed
+const LIVE = {until: 0, was: false, on() { return Date.now() < this.until; }};
+function liveTick() {
+  const b = $("liveBtn"), n = $("liveNote"); if (!b) return;
+  const on = LIVE.on(), left = Math.max(0, Math.ceil((LIVE.until - Date.now()) / 1000));
+  if (on) { b.textContent = "Live: " + left + " s left"; b.disabled = true; n.textContent = "Updating every 2 seconds."; }
+  else { b.textContent = "Show live thumbnails"; b.disabled = false; n.textContent = "The screens stay black to save the host's limit. Press to see them live for 1 minute."; if (LIVE.was) { LIVE.was = false; try { render(); } catch (e) {} } }
+  LIVE.was = on;
+}
+setInterval(liveTick, 1000);
+document.addEventListener("click", async e => {
+  if (e.target && e.target.id === "liveBtn") { try { const j = await api({action: "live"}); if (j.ok) { LIVE.until = Date.now() + (j.live_s || 60) * 1000; refresh(true); } } catch (x) {} liveTick(); }
+});
+const paneText = (p, k) => esc((LIVE.on() ? (p.txt || "") : "").split("\n").filter(Boolean).slice(-k).join("\n")) || '<span style="opacity:.35">…</span>';
 function gridCSS(n, layout) {
   if (n < 2) return "grid-template-columns:1fr";
   if (layout === "rows") return `grid-template-columns:1fr;grid-template-rows:repeat(${n},1fr)`;
@@ -401,7 +415,7 @@ document.addEventListener("click", async e => {
     const r = await api({action: "quit", target: q.dataset.quit}, API.replace(/shiur-web$/, "shiur-quit")).catch(() => ({ok: false}));
     toast(r.ok ? q.dataset.name + " is closing the app. To use it again, open Shiur Translate on that computer." : "Not done: " + (r.error || "couldn't reach the host"));
     if (r.ok) QUIT[q.dataset.quit] = Date.now(); else { q.disabled = false; q.textContent = "Quit app"; }
-    q.classList.remove("armed"); refresh();
+    q.classList.remove("armed"); refresh(true);
     return;
   }
   const b = e.target.closest("[data-restart],[data-remove]"); if (!b) return;
@@ -409,7 +423,7 @@ document.addEventListener("click", async e => {
   b.disabled = true; b.classList.remove("armed");
   const r = await api(b.dataset.restart ? {action: "restart", target: b.dataset.restart} : {action: "remove", target: b.dataset.remove}).catch(() => ({ok: false}));
   toast(r.ok ? (b.dataset.restart ? "Restart sent. It happens within a few seconds." : "Taken off the list.") : "Not done: " + (r.error || "couldn't reach the host"));
-  refresh();
+  refresh(true);
 });
 
 document.addEventListener("change", async e => {
@@ -618,12 +632,15 @@ $("updAll").onclick = async () => {
 
 // ---------- refresh every 3 seconds
 let busy = false;
-async function refresh() {
+let lastPull = 0;
+async function refresh(force) {
   if (busy || !TOKEN || document.hidden) return;
+  if (force !== true && !LIVE.on() && Date.now() - lastPull < 6000) return;   // every 2 s only while live, else every 6 s
+  lastPull = Date.now();
   busy = true;
   try {
     const j = await api({action: "overview"});
-    if (j.ok) { D.stations = j.stations || []; const all = j.screens || []; D.screens = all.filter(r => !(r.settings && r.settings._closed)); D.closed = all.filter(r => r.settings && r.settings._closed).filter(r => {
+    if (j.ok) { if (j.live_s > 0 && !LIVE.on()) LIVE.until = Date.now() + j.live_s * 1000; D.stations = j.stations || []; const all = j.screens || []; D.screens = all.filter(r => !(r.settings && r.settings._closed)); D.closed = all.filter(r => r.settings && r.settings._closed).filter(r => {
       // not offered once the same language(s) are on a screen of that computer again
       const mine = D.screens.filter(z => z.station_id === r.station_id).map(z => z.code);
       return !String(r.settings._codes || r.code).split(",").every(c => mine.includes(c));
@@ -634,8 +651,8 @@ async function refresh() {
   qsDraw();
 }
 // the computer that runs the transcription by itself (Stations)
-function start() { $("login").classList.add("hide"); $("app").classList.remove("hide"); refresh(); }
-setInterval(refresh, 3000);
+function start() { $("login").classList.add("hide"); $("app").classList.remove("hide"); refresh(true); }
+setInterval(refresh, 2000);
 document.addEventListener("change", e => { const t = e.target; if (t && t.tagName === "SELECT") setTimeout(() => { try { t.blur(); } catch (x) {} }, 80); });
 document.addEventListener("focusout", e => { if (e.target && e.target.tagName === "SELECT" && window.__renderLater) setTimeout(() => { if (!(document.activeElement && document.activeElement.tagName === "SELECT")) { window.__renderLater = false; render(); } }, 250); });
 document.addEventListener("visibilitychange", refresh);
