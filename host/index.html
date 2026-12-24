@@ -64,6 +64,7 @@
   .pc .acts button.quit { background:rgba(255,77,94,.16); border-color:rgba(255,107,125,.6); color:#ff9aa8; }
   .pc .acts button.quit.armed { background:#d8344a; border-color:#d8344a; color:#fff; }
   .pc .acts button.armed { background:#c2416f; border-color:#e2556b; }
+  #oddsBox button { height:40px; padding:0 14px; border-radius:10px; border:1px solid var(--line); background:var(--panel2); font-weight:600; flex:none; }
   /* screens */
   .cards { display:grid; grid-template-columns:1fr; gap:12px; }
   @media (min-width:640px) { .cards { grid-template-columns:1fr 1fr; } }
@@ -180,7 +181,7 @@
 </section>
 
 <div id="app" class="hide">
-  <header><span class="live" id="live"></span><div style="flex:1;min-width:0"><h1>Shiur Translate · Host</h1><div id="pageStamp" style="font-size:10px;line-height:1.2;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Updated 17 Dec 17:24</div></div><a id="toTr" class="hide" href="../">Translations</a><button id="out">Sign out</button></header>
+  <header><span class="live" id="live"></span><div style="flex:1;min-width:0"><h1>Shiur Translate · Host</h1><div id="pageStamp" style="font-size:10px;line-height:1.2;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Updated 24 Dec 17:19</div></div><a id="toTr" class="hide" href="../">Translations</a><button id="out">Sign out</button></header>
   <main>
     <div id="status"></div>
     <div id="subtabs"><button data-sub="settings" class="on">Translation Screens</button><button data-sub="stations">Stations</button><button data-sub="costs">Costs</button></div>
