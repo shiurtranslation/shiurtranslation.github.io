@@ -170,6 +170,8 @@
   table.costs th { font-size:12px; font-weight:600; opacity:.75; vertical-align:bottom; }
   table.costs th:first-child, table.costs td:first-child { text-align:left; }
   table.costs tr.ct td { background:rgba(128,128,128,.12); }
+  /* any button without a look of its own: quiet, never the browser's bright default */
+  :where(button) { background:rgba(127,127,127,.2); color:inherit; border:1px solid rgba(127,127,127,.4); border-radius:9px; }
 </style>
 </head>
 <body>

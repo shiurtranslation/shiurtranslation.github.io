@@ -85,6 +85,8 @@
   @media (max-width: 380px) {
     .tbtn { padding: 0 8px; }
   }
+  /* any button without a look of its own: quiet, never the browser's bright default */
+  :where(button) { background:rgba(127,127,127,.2); color:inherit; border:1px solid rgba(127,127,127,.4); border-radius:9px; }
 </style>
 </head>
 <body>
