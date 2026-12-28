@@ -158,6 +158,8 @@
   #panelBox .nowed span { display:block; font-size:12px; color:#a9b9e8; font-weight:600; }
   #panelBox .nowed b { display:block; font-size:21px; }
   #panelBox .nowed small { display:block; margin-top:4px; font-size:13px; color:#c8d2ee; }
+  #restBar { position:fixed; left:8px; right:8px; top:calc(8px + env(safe-area-inset-top)); z-index:80; max-width:640px; margin:0 auto; padding:16px 14px; border-radius:14px; background:#E9B44C; color:#111B30; font-size:20px; font-weight:700; line-height:1.35; text-align:center; box-shadow:0 12px 34px rgba(0,0,0,.5); }
+  body.resting main, body.resting #edit, body.resting #selBar { opacity:.45; pointer-events:none; }
   /* sign in */
   #login { max-width:420px; margin:12vh auto 0; padding:22px; }
   #login h1 { font-size:26px; margin:0 0 6px; }
@@ -203,6 +205,7 @@
 </div>
 <div id="selBar" class="hide"><div class="w"><b>Chosen</b><span id="selTxt"></span></div><button class="clr" id="selClr">Clear</button><button class="go" id="selGo">Change settings &rsaquo;</button></div>
 <div id="toast" class="hide"></div>
+<div id="restBar" class="hide" role="status"></div>
 
 <script src="settings_ui.js"></script>
 <script>
@@ -626,8 +629,26 @@ $("updAll").onclick = async () => {
 // ---------- refresh every 3 seconds
 let busy = false;
 let lastPull = 0;
+// the page rests when nobody is using it (saves the host's free limit): 2 minutes untouched, or hidden
+const REST_MS = 120000;
+let usedAt = Date.now(), restX = null, restY = null, restTimer = null;
+const resting = () => document.hidden || Date.now() - usedAt > REST_MS;
+function restShow() {
+  const on = !!TOKEN && resting(), bar = $("restBar");
+  bar.classList.toggle("hide", !on);
+  if (on) { clearTimeout(restTimer); restTimer = null; document.body.classList.add("resting");
+    bar.textContent = "Host screen paused. Touch to update." + (lastOk ? " Last updated " + new Date(lastOk).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + "." : ""); }
+  // the touch that wakes the page must not also press what is under the finger
+  else if (document.body.classList.contains("resting") && !restTimer) restTimer = setTimeout(() => { restTimer = null; document.body.classList.remove("resting"); }, 500);
+}
+function used(e) {
+  if (e.type === "mousemove") { if (e.screenX === restX && e.screenY === restY) return; restX = e.screenX; restY = e.screenY; }
+  const was = resting(); usedAt = Date.now(); if (was) { restShow(); refresh(true); }
+}
+for (const ev of ["mousemove", "mousedown", "wheel", "keydown", "touchstart", "touchmove"]) window.addEventListener(ev, used, {capture: true, passive: true});
+setInterval(restShow, 1000);
 async function refresh(force) {
-  if (busy || !TOKEN || document.hidden) return;
+  if (busy || !TOKEN || resting()) return;
   if (force !== true && !LIVE.on() && Date.now() - lastPull < 6000) return;   // every 2 s only while live, else every 6 s
   lastPull = Date.now();
   busy = true;
@@ -648,7 +669,7 @@ function start() { $("login").classList.add("hide"); $("app").classList.remove("
 setInterval(refresh, 2000);
 document.addEventListener("change", e => { const t = e.target; if (t && t.tagName === "SELECT") setTimeout(() => { try { t.blur(); } catch (x) {} }, 80); });
 document.addEventListener("focusout", e => { if (e.target && e.target.tagName === "SELECT" && window.__renderLater) setTimeout(() => { if (!(document.activeElement && document.activeElement.tagName === "SELECT")) { window.__renderLater = false; render(); } }, 250); });
-document.addEventListener("visibilitychange", refresh);
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; usedAt = Date.now(); restShow(); refresh(true); });
 document.addEventListener("keydown", e => {
   if (!labEdit || e.target.id !== "labIn") return;
   if (e.key === "Enter") { e.preventDefault(); saveLabel(labEdit); }
