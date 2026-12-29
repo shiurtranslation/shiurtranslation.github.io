@@ -85,12 +85,23 @@
   @media (max-width: 380px) {
     .tbtn { padding: 0 8px; }
   }
+  /* liquid glass on the bars and buttons only; the words stay light on plain black */
+  #login { background:radial-gradient(70% 50% at 10% 0%,rgba(91,140,255,.5),transparent 70%), radial-gradient(70% 50% at 100% 70%,rgba(155,107,255,.45),transparent 70%), linear-gradient(155deg,#25336a,#3a2f74); }
+  #login form { background:linear-gradient(165deg,rgba(255,255,255,.2),rgba(255,255,255,.09)); border:1px solid rgba(255,255,255,.24); border-radius:24px; box-shadow:0 20px 50px rgba(8,12,40,.4), inset 0 1px 0 rgba(255,255,255,.45); }
+  #login p { color:#d5dcf5; } #login input { background:rgba(14,20,52,.4); border-color:rgba(255,255,255,.28); border-radius:14px; }
+  #login button { border-radius:14px; box-shadow:0 8px 22px rgba(91,110,255,.4), inset 0 1px 0 rgba(255,255,255,.45); } #login .err { color:#ffc9c4; }
+  #top { background:linear-gradient(180deg,#333f80,#28316a); border-bottom:1px solid rgba(255,255,255,.2); box-shadow:inset 0 1px 0 rgba(255,255,255,.3); }
+  .tbtn { border-radius:14px; background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.08)); border-color:rgba(255,255,255,.22); box-shadow:inset 0 1px 0 rgba(255,255,255,.28); color:#eef2ff; }
+  .tbtn.on { background:linear-gradient(135deg,#5b8cff,#8f6bff); border-color:transparent; }
+  .langs { background:#141a38; border-bottom-color:rgba(255,255,255,.12); }
+  .tab { border-radius:999px; color:#c3cdea; } .tab.on { background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.12)); border-color:rgba(255,255,255,.28); box-shadow:inset 0 1px 0 rgba(255,255,255,.35); }
+  .jump { box-shadow:0 8px 24px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4); }
   /* any button without a look of its own: quiet, never the browser's bright default */
   :where(button) { background:rgba(127,127,127,.2); color:inherit; border:1px solid rgba(127,127,127,.4); border-radius:9px; }
 </style>
 </head>
 <body>
-<div id="pageStamp" style="text-align:center;font:10px system-ui,Arial,sans-serif;color:#8a93ad;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Updated 28 Dec 20:45</div>
+<div id="pageStamp" style="text-align:center;font:10px system-ui,Arial,sans-serif;color:#8a93ad;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Updated 29 Dec 15:58</div>
 
 <div id="login" hidden>
   <form id="loginForm" autocomplete="on">
