@@ -38,7 +38,7 @@
   .sui .su-tabs button { flex: 1 1 auto; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06);
     color: #fff; font: 600 16px "Segoe UI", system-ui, sans-serif; cursor: pointer; }
   .sui .su-tabs button:hover { background: rgba(255,255,255,.14); }
-  .sui .su-tabs button.on { background: #2F6FED; border-color: #2F6FED; }
+  .sui .su-tabs button.on { background: var(--su-on, #2F6FED); border-color: var(--su-line, #2F6FED); }
   .sui .su-sec { display: none; } .sui .su-sec.on { display: block; }
   .sui .su-h { margin: 16px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #9fb0d0; }
   .sui .su-h:first-child { margin-top: 0; }
@@ -87,17 +87,17 @@
   .sui .su-styles button.on { outline: 3px solid #2F6FED; outline-offset: 2px; }
   .sui .su-fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .sui .su-fonts button { height: 54px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; font-size: 19px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 8px; }
-  .sui .su-fonts button.on { background: #2F6FED; border-color: #2F6FED; }
+  .sui .su-fonts button.on { background: var(--su-on, #2F6FED); border-color: var(--su-line, #2F6FED); }
   .sui .su-seg { display: flex; gap: 6px; }
   .sui .su-seg button { flex: 1; height: 54px; border-radius: 12px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; font: 16px "Segoe UI", sans-serif; }
-  .sui .su-seg button.on { background: #2F6FED; border-color: #2F6FED; font-weight: 600; }
+  .sui .su-seg button.on { background: var(--su-on, #2F6FED); border-color: var(--su-line, #2F6FED); font-weight: 600; }
   .sui .su-tog { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 58px; padding: 8px 14px; margin: 0 0 8px; border-radius: 12px;
     border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: #eee; text-align: left; cursor: pointer; font: 15px/1.3 "Segoe UI", sans-serif; }
   .sui .su-tog:hover { background: rgba(255,255,255,.1); }
   .sui .su-tog .su-k { flex: none; width: 58px; height: 32px; border-radius: 16px; background: #555; position: relative; transition: background .15s; }
   .sui .su-tog .su-k::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: left .15s; }
   .sui .su-tog.on .su-k { background: #3CCF75; } .sui .su-tog.on .su-k::after { left: 29px; }
-  .sui .su-big { width: 100%; height: 58px; border-radius: 12px; border: 0; background: #2F6FED; color: #fff; font: 600 17px "Segoe UI", sans-serif; cursor: pointer; margin: 4px 0 6px; }
+  .sui .su-big { width: 100%; height: 58px; border-radius: 12px; border: 0; background: var(--su-on, #2F6FED); color: #fff; font: 600 17px "Segoe UI", sans-serif; cursor: pointer; margin: 4px 0 6px; }
   .sui .su-big:hover { filter: brightness(1.1); }
   .sui .su-plain { height: 50px; padding: 0 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); color: #fff; font: 15px "Segoe UI", sans-serif; cursor: pointer; }
   .sui .su-plain.su-warn { border-color: #e2556b; background: #c2416f; }
